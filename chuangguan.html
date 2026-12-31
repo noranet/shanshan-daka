@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="闪闪闯关">
+<meta name="robots" content="noindex">
+<title>闪闪闯关</title>
+<style>
+:root{--night:#1f2a5a;--night2:#2f3f7d;--gold:#ffd25e;--paper:#fffdf6;--ink:#1d2445;--mute:#5d6685;--line:#d5daea;--soft:#f2f4fa;--g:#2c7d55;--gb:#dff2e7;--y:#8a6100;--yb:#fff0c6;--r:#b23a3a;--rb:#fbe1de;
+--ui:"Yuanti SC","PingFang SC","Microsoft YaHei",sans-serif;--kai:"Kaiti SC","STKaiti","KaiTi","PingFang SC",serif;--abc:"Chalkboard SE","Comic Sans MS",sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font-family:var(--ui);color:var(--ink);background:var(--soft);font-size:16px;line-height:1.6}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.sky,.play{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:focus-visible{outline:3px solid #4b7bec;outline-offset:3px}
+/* ---- 孩子端 ---- */
+.sky{min-height:100vh;min-height:100dvh;color:#fff;background:linear-gradient(var(--night),var(--night2));display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;gap:16px}
+.ghost{background:transparent;border:1.5px solid rgba(255,255,255,.5);color:#fff;border-radius:99px;padding:8px 18px}
+.home{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;padding:24px;text-align:center}
+.home h1{font-size:60px;margin:0;line-height:1.2}.home p{margin:8px 0 0;font-size:20px}
+.doors{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+.door{border:0;border-radius:28px;width:300px;padding:34px 24px;font-size:30px;background:var(--gold);color:var(--ink)}
+.door.p{background:#fff}.door small{display:block;font-size:16px;margin-top:6px}
+.map{flex:1;position:relative;max-width:1100px;width:100%;margin:0 auto;min-height:540px}
+.map svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.star{position:absolute;transform:translate(-50%,-50%);background:none;border:0;color:#fff;font-size:24px;width:180px}
+.star svg{width:118px;display:block;margin:0 auto 4px;transition:transform .2s}.star:hover svg{transform:scale(1.07)}
+.star small{display:block;font-size:15px}
+.play{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:linear-gradient(var(--night),var(--night2))}
+.prog{flex:1;height:14px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}.prog i{display:block;height:100%;background:var(--gold);border-radius:9px;transition:width .3s}
+.card{flex:1;margin:0 28px;background:var(--paper);border-radius:28px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:26px;min-height:420px}
+.ask{font-size:30px;display:flex;align-items:center;gap:16px;margin:0;text-align:center;line-height:1.4}
+.say{border:0;border-radius:50%;width:60px;height:60px;background:var(--gold);flex:none;display:grid;place-items:center}.say svg{width:30px}
+.zi{font-family:var(--kai);font-size:min(46vh,340px);line-height:1.1}.abc{font-family:var(--abc);font-size:min(40vh,290px);line-height:1.2}
+.passage{font-family:var(--kai);font-size:40px;line-height:1.75}
+.sumrow{font-family:var(--abc);font-size:76px;display:flex;align-items:center;gap:18px;line-height:1.1}
+.slot{min-width:130px;height:104px;border:4px solid var(--ink);border-radius:18px;display:grid;place-items:center;padding:0 12px}
+.pad{display:grid;grid-template-columns:repeat(3,88px);gap:12px}.two{display:flex;align-items:center;justify-content:center;gap:56px;width:100%}.two>div{display:flex;flex-direction:column;align-items:center;gap:26px}.two>.l{flex:1;max-width:800px;min-width:0}.pad button,.opt{background:#fff;border:2.5px solid #b9c1da;border-radius:18px}
+.pad button{height:74px;font-size:34px;font-family:var(--abc)}.pad button:hover,.opt:hover{border-color:var(--ink)}
+.pad .ok{background:var(--gold);border-color:var(--gold)}.pad .ok:disabled{opacity:.45;cursor:default}
+.opts{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}.opt{min-width:140px;min-height:130px;padding:14px 24px;font-size:58px;line-height:1.2;font-family:var(--abc)}
+.opt span{display:block;font-size:26px;font-family:var(--ui)}
+.zoo{display:flex;gap:10px}.zoo .opt{font-size:74px;min-width:120px;padding:10px}
+.row{font-size:66px;display:flex;gap:22px;align-items:center;font-family:var(--abc)}
+.find{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;width:min(100%,1160px)}.find button{border:3px solid transparent;background:none;border-radius:50%;aspect-ratio:1;padding:5px;display:grid;place-items:center}.find button svg{width:70%}.find button.on{border-color:#d04a4a}
+.dunno{background:none;border:0;font-size:20px;color:var(--mute);text-decoration:underline;text-underline-offset:5px;padding:8px 16px}
+.drum{border:0;border-radius:50%;width:190px;height:190px;font-size:94px;background:#ffe6a3}.drum:active{transform:scale(.95)}
+.adult{display:flex;align-items:center;gap:14px;padding:12px 28px 16px;color:#dfe4f7;font-size:15px;min-height:78px}
+.adult .t{flex:1}.adult button{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.45);border-radius:10px;padding:8px 16px;min-width:56px;min-height:46px}
+.pop{position:fixed;left:50%;top:14px;transform:translateX(-50%);pointer-events:none;animation:pop .6s ease-out forwards}.pop svg{width:56px}
+@keyframes pop{0%{opacity:0;top:70px}40%{opacity:1}100%{opacity:0;top:6px}}
+/* ---- 家长端 ---- */
+.par{max-width:1080px;margin:0 auto;padding:22px 28px 70px;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+.par header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:18px}.par header h1{font-size:24px;margin:0;flex:1}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:24px;flex-wrap:wrap}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px}.tabs button[aria-current=page]{border-color:var(--night);font-weight:600}
+.par h2{font-size:20px;margin:34px 0 8px}.par h3{font-size:16px;margin:20px 0 4px}.par p{margin:6px 0;max-width:76ch}
+.par table{border-collapse:collapse;width:100%;background:#fff;margin:10px 0}.par th,.par td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}.par th{background:#e8ecf7;font-weight:600}
+.scroll{overflow-x:auto}
+.btn{background:var(--night);color:#fff;border:1px solid var(--night);border-radius:9px;padding:8px 16px}.btn.o{background:#fff;color:var(--night)}
+.par input,.par select,.par textarea{border:1px solid #a9b2cc;border-radius:7px;padding:5px 8px;background:#fff}.par input[type=number]{width:84px}.par textarea{width:100%}
+.seg{display:inline-flex;border:1px solid #a9b2cc;border-radius:8px;overflow:hidden;background:#fff}.seg button{border:0;background:none;padding:5px 13px;border-right:1px solid var(--line)}.seg button:last-child{border:0}.seg button[aria-pressed=true]{background:var(--night);color:#fff}
+.tag{display:inline-block;border-radius:6px;padding:2px 11px;font-weight:600;white-space:nowrap}.green{background:var(--gb);color:var(--g)}.yellow{background:var(--yb);color:var(--y)}.red{background:var(--rb);color:var(--r)}.none{background:#e9ebf2;color:var(--mute)}
+.mute{color:var(--mute);font-size:14px}.focus{display:grid;grid-template-columns:1fr 1fr;gap:18px}.focus>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px}.focus h3{margin-top:0;font-size:18px}
+.big{font-family:var(--kai);font-size:26px;letter-spacing:.2em}
+.gate{max-width:420px;margin:18vh auto;background:#fff;color:var(--ink);padding:30px;border-radius:18px;text-align:center}.gate input{font-size:24px;width:130px;text-align:center;border:1px solid #a9b2cc;border-radius:8px;padding:6px}
+.warn{background:var(--rb);color:var(--r);padding:10px 16px}
+@media(orientation:portrait) and (max-width:1100px){.find{grid-template-columns:repeat(12,1fr)}.two{flex-direction:column;gap:26px}.two>.l{flex:none;width:100%}.zoo{flex-wrap:wrap;justify-content:center}.pad button{height:64px}.row{font-size:54px;gap:14px}.row .slot{min-width:100px;height:88px}}
+@media(max-width:760px){.focus{grid-template-columns:1fr}.two{flex-direction:column;gap:20px}.home h1{font-size:42px}.sumrow{font-size:46px}.passage{font-size:27px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+@media print{.noprint,.tabs{display:none!important}body{background:#fff;font-size:12px}.par{padding:0;max-width:none}.par h2{break-after:avoid}tr,.focus>div{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ================= 题库 ================= */
+const LV={1:"一二三四五六七八九十两只头又了不大小上下多少白天云山太阳月亮星马牛羊兔虫鸟花草树地吃看走笑来飞爱是跑跳高兴快乐好的爸妈我",
+2:"人儿子口几个中牙门手心什么开可回出去里床车家爷奶你水饭有找坐听玩哭起喝到河海风雨雪春夏秋冬鱼狼猫狗蝴蝶蜜蜂谢睡红蓝绿美丽",
+3:"木王日百千万公主生长见女在早叶森林书画学习对没老师他们前后哥姐弟妹国衣服幼园校爬藏说觉打写做穿要想黄黑很再把和啊吧吗得着",
+4:"土火光力气午发电宝贝自己身今年岁米面包瓜果点字话机船菜孩为比会站行叫过关喜欢怕给跟进干坏青明晚真饱错东西外每这她也还以呢",
+5:"工方文本石金朋友叔娃婆医耳眼睛蛙鸡鸭苹桃球笔灯语课歌声音边时体样分问变成用加买当动作住放读转唱停游数像反正同空新片半朵条北南那谁才更都从向就"};
+const STEP={1:6,2:6,3:4,4:4,5:5}, NHZ={1:10,2:10,3:15,4:15,5:14};
+const PASS=[
+{t:["早上，太阳出来了。","小兔和妹妹去公园玩。","树下有花，有草，有一只蝴蝶。","妹妹说：“蝴蝶好美丽！”","小兔说：“我们不要打蝴蝶，看看吧。”"],
+ q:[["小兔和妹妹去了哪里？","答出公园","指回原文后答出"],["树下有什么？","说出花、草、蝴蝶中至少两样","说出一样"],["小兔为什么说不要打蝴蝶？","讲出一个说得通的理由","只说不能打"]]},
+{t:["天黑了，月亮出来了。","小猫想出去玩。","妈妈说：“再不睡觉，早上起不来。”","小猫回到家，","和妈妈说：“我要睡觉了。”"],
+ q:[["小猫想做什么？","答出去玩","指回原文后答出"],["妈妈说了什么？","说出不睡觉、早上起不来","只说要睡觉"],["小猫后来为什么去睡觉？","讲出一个说得通的理由","只说天黑了"]]},
+{t:["春天来了，","哥哥和弟弟去爬山。","山上有树，有花，有小鸟。","弟弟说：“山很高，我不想爬了。”","哥哥说：“我们坐下，喝口水，再爬吧。”"],
+ q:[["哥哥和弟弟去做什么？","答出爬山","指回原文后答出"],["山上有什么？","说出树、花、小鸟中至少两样","说出一样"],["弟弟为什么不想爬了？","说出山高或累了","只说不想爬"]]}];
+const STORY=[
+{t:"今天是星期三，小熊要去幼儿园。妈妈说：下午会下雨，记得带雨伞。小熊带了一把蓝色的雨伞。放学时，真的下雨了。小兔没有带伞，站在门口不敢走。小熊说：我们一起打伞吧！回到家，小熊的左边肩膀湿了，可是他笑得很开心。",
+ q:[["故事里是星期几？","星期三","给两个选项后答对"],["雨伞是什么颜色？","蓝色","给两个选项后答对"],["小兔为什么站着不走？","没有带伞","只说下雨了"],["小熊的肩膀为什么湿了？","想到两人合用一把伞","只说下雨了"],["小熊湿了，为什么还开心？","说出帮助了朋友","只说因为开心"]]},
+{t:"星期六，小猴和奶奶去菜市场。奶奶说：我们要买三个番茄。小猴在路上看见一只小狗，就停下来和它玩。等他抬起头，奶奶不见了。小猴没有乱跑，他站在原地，大声喊奶奶。奶奶很快回来了，抱住了他。小猴说：下次我会拉紧你的手。",
+ q:[["故事里是星期几？","星期六","给两个选项后答对"],["奶奶要买几个番茄？","三个","给两个选项后答对"],["小猴为什么停下来？","和小狗玩","只说看见小狗"],["小猴找不到奶奶，做了什么？","站在原地并喊奶奶","只说出一样"],["小猴为什么说下次要拉紧手？","想到怕再走散","只说奶奶说的"]]},
+{t:"星期一早上，小松鼠把黄色的水壶放进书包。到了学校，它发现铅笔忘在家里了。小松鼠有点着急，快要哭了。它想了想，举起手说：老师，我忘了带铅笔，可以借一支吗？老师笑着借给它一支。晚上，小松鼠自己检查了两遍书包。",
+ q:[["故事里是星期几？","星期一","给两个选项后答对"],["水壶是什么颜色？","黄色","给两个选项后答对"],["小松鼠为什么着急？","忘了带铅笔","只说它要哭了"],["小松鼠想了什么办法？","举手向老师借","只说老师给它了"],["晚上它为什么检查两遍书包？","想到怕再忘东西","只说收书包"]]}];
+const ORDERS=[["先摸摸头，再拍两下手。","两步都对、顺序也对","漏一步或顺序反"],["把铅笔放进笔袋，然后把椅子推进去。","两步都对、顺序也对","漏一步或顺序反"],["先拿一支红色的笔，再把它放在纸的左边。","两步都对、顺序也对","漏一步或放错边"],["先画一个圆，再在圆的右边画一个三角形。","两步都对、位置也对","位置错或漏一步"],["站起来，去喝口水，再回来坐好。","三步都对","做到两步"]];
+const ENG=[["Touch your nose, please.","做对","重复或加手势后做对"],["Show me something red.","做对","重复后做对"],["Put the pencil under the chair.","位置正确","拿对东西、放错位置"],["What's your name? How old are you?","两问都能用英文答","答一问，或只会中文答"],["指铅笔、椅子、苹果等五样东西，逐个问","说出四到五个","说出两到三个","What's this?"]];
+const HEAD=[[["爸","👨"],["包","👜"],["猫","🐱"],2],[["马","🐴"],["兔","🐰"],["猫","🐱"],1],[["书","📖"],["大象","🐘"],["刀","🔪"],0]];
+const TAIL=[[["花","🌸"],["瓜","🍉"],["鱼","🐟"],2],[["包","👜"],["猫","🐱"],["鸭","🦆"],2],[["书","📖"],["鸡","🐔"],["笔","✏️"],0]];
+const SOUNDS=[..."satpmdbi"];
+const ZOO=[["🐱","小猫"],["🐶","小狗"],["🐰","小兔"],["🐷","小猪"],["🐸","青蛙"],["🐼","熊猫"]];
+
+const STATIONS={
+ read:{n:"认字星",d:"认字、读短文",day:"第一天",min:15,x:14,y:62,adult:"大人坐旁边按键记录"},
+ math:{n:"数学星",d:"数一数、算一算",day:"第二天",min:20,x:31,y:24,adult:"多数题自动判分；准备 20 颗积木"},
+ eng:{n:"字母星",d:"字母、听和说",day:"第三天",min:12,x:49,y:58,adult:"大人坐旁边按键记录"},
+ ear:{n:"听音星",d:"用耳朵玩游戏",day:"第三天",min:5,x:65,y:22,adult:"前五题自动判分，最后一题大人读"},
+ story:{n:"故事星",d:"听指令、听故事",day:"第四天",min:12,x:84,y:44,adult:"大人坐旁边按键记录；准备红笔、铅笔、笔袋、纸"},
+ find:{n:"侦探星",d:"找三角形",day:"第四天",min:3,x:63,y:84,adult:"自动计时、自动判分"}};
+const ORDER=Object.keys(STATIONS);
+
+/* ================= 小工具 ================= */
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[ri(0,a.length-1)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const starSvg=(fill,stroke="#fff")=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7l12.8 27 29.4 3.8-21.6 20.4 5.5 29.3L50 73.2 23.9 87.5l5.5-29.3L7.8 37.8 37.2 34z" fill="${fill}" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/></svg>`;
+const spk=`<svg viewBox="0 0 24 24" fill="none" stroke="#1d2445" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1d2445"/><path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg>`;
+let voices=[],utter=null; // utter 要留引用，否则 iPad 会中途停读
+if("speechSynthesis" in window){const f=()=>voices=speechSynthesis.getVoices();f();speechSynthesis.onvoiceschanged=f}
+function speak(t,lang="zh-CN"){
+  if(!("speechSynthesis" in window)||!t)return;
+  const busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy)speechSynthesis.cancel();const u=utter=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=lang[0]==="z"?.85:.8;
+  const v=voices.filter(v=>v.lang.replace("_","-").startsWith(lang));u.voice=v.find(v=>/Tingting|Samantha|Google/.test(v.name))||v[0]||null;busy?setTimeout(()=>{if(utter===u)speechSynthesis.speak(u)},80):speechSynthesis.speak(u)}
+const hush=()=>{utter=null;if("speechSynthesis" in window&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel()};
+
+/* ================= 存储 ================= */
+const KEY="shanshan-assess-v1";let storeBad=false,S;
+const newRound=n=>({name:n,date:ymd(new Date()),st:{},m:{}});
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.rounds)||!S.rounds.length)S={rounds:[newRound("第 1 次")],cur:0,poems:""};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeBad=false}catch(e){storeBad=true}}
+const R=()=>S.rounds[S.cur];
+
+/* ================= 出题 ================= */
+function sampleHz(l){ // 分段随机抽，尽量避开前几次用过的字
+  const used=new Set(S.rounds.flatMap((r,i)=>i===S.cur?[]:(r.st.read?.qs||[]).filter(q=>q.t==="zi").map(q=>q.c)));
+  return Array.from({length:NHZ[l]},(_,i)=>{const seg=[...LV[l].slice(i*STEP[l],(i+1)*STEP[l])],f=seg.filter(c=>!used.has(c));return pick(f.length?f:seg)})}
+function uniq(n,f){const s=new Map();let guard=0;while(s.size<n&&guard++<500){const e=f();s.set(e.join(),e)}return[...s.values()]}
+const add=(a,b)=>[a,"+",b],sub=(a,b)=>[a,"−",b],val=e=>e[1]==="+"?e[0]+e[2]:e[0]-e[2];
+function genSums(){return{
+ s1:shuf([...uniq(4,()=>{const a=ri(2,8);return add(a,ri(1,10-a))}),...uniq(4,()=>{const a=ri(5,10);return sub(a,ri(2,a))})]),
+ s2:[add(10,ri(2,9)),(()=>{const a=ri(1,6);return add(10+a,ri(2,9-a))})(),sub(ri(12,19),10),(()=>{const a=ri(3,9);return sub(10+a,ri(2,a-1))})()],
+ s3:[...uniq(2,()=>{const a=ri(6,9);return add(a,ri(11-a,9))}),...uniq(2,()=>{const a=ri(11,17);return sub(a,ri(a-9,9))})]}}
+function genDots(n){const p=[];let g=0;while(p.length<n&&g++<9000){const q=[ri(5,95),ri(6,34)];if(p.every(o=>(o[0]-q[0])**2+(o[1]-q[1])**2>58))p.push(q)}return p}
+function gen(k){
+ const n=S.cur,J=(g,ask,h2,h1,x={})=>({t:"judge",k:g,ask,h2,h1,say:ask,...x});
+ if(k==="read"){const p=PASS[n%PASS.length];return[
+  ...[1,2,3,4,5].flatMap(l=>sampleHz(l).map(c=>({t:"zi",k:"hz"+l,c,stop:1}))),
+  {t:"count",k:"pe",lines:p.t},...p.q.map(q=>J("pq",...q,{lines:p.t}))]}
+ if(k==="math"){
+  const N=ri(15,19),s=genSums(),x=ri(1,7),h=ri(2,11);let h2;do h2=ri(1,11);while(h2===h);
+  const cmp=(a,b)=>({t:"choice",k:"n6",ask:"哪个数大？点一点。",opts:shuf([a,b]).map(String),a:String(Math.max(a,b))});
+  const clock=(h,m)=>{const lab=(h,m)=>h+" 点"+(m?"半":""),a=lab(h,m),o=shuf([a,lab(h%12+1,m),lab(h,m?0:30),lab(m?6:12,0)].filter((v,i,z)=>z.indexOf(v)===i));return{t:"choice",k:"n10",ask:"现在是几点？",say:"现在是几点？是"+o.join("，还是")+"？",clock:[h,m],opts:o,a,small:1}};
+  const w1=[ri(3,6),ri(2,4)],w2=[ri(6,9),ri(2,5)],w3=[ri(6,9),ri(2,5)],pay=ri(1,4);
+  const pat=pick([["○○△○○△○○","△",["○","△","□"]],["□△□△□△□","△",["□","△","○"]],["○□□○□□○□","□",["○","□","△"]]]);
+  const st=pick([[2,2],[1,2],[5,5]]),seq=[0,1,2,3].map(i=>st[0]+i*st[1]),nx=st[0]+4*st[1];
+  const z=shuf([0,1,2,3,4,5]),pos=ri(2,4),who=ri(1,4);
+  const W=(ask,a)=>({t:"pad",k:"wp",ask,say:ask,a});
+  return[
+  {t:"pad",k:"n1",ask:"一共有几个点？",dots:genDots(N),a:N},
+  J("n2","从 1 开始数，数到你不想数为止。","数到 50 或以上不乱","数到 20 至 49"),
+  J("n3","从 8 接着往后数，数到 15。","直接从 8 往后数","要从 1 重新数起"),
+  J("n4","从 20 倒着数到 1。","全程正确","只会从 10 倒数"),
+  ...[pick([6,9]),ri(11,12),ri(13,19),20,ri(21,29),ri(30,49),50,ri(51,79),ri(80,99),100].map(v=>({t:"zi",k:"n5",c:String(v),abc:1,ask:"这是几？"})),
+  cmp(ri(6,9),ri(2,5)),cmp(10+x+1,(x+1)*10+1),cmp(20,19),
+  J("n7","拿 14 颗积木。先凑出一堆 10 颗，外面还剩几颗？","自己完成并说对","帮忙凑十后说对"),
+  {t:"choice",k:"n8",ask:"接下来是什么？",row:[...pat[0]],opts:pat[2],a:pat[1]},
+  {t:"pad",k:"n8",ask:"接下来是几？",row:seq,a:nx},
+  {t:"zoo",k:"n9",ask:`从左边数，第 ${pos+1} 个是谁？点一点。`,z,a:pos},
+  {t:"zoo",k:"n9",ask:`${ZOO[z[who]][1]}的右边是谁？点一点。`,z,a:who+1},
+  clock(h,0),clock(h2,30),
+  {t:"pad",k:"n10",ask:`铅笔 ${pay} 元，你付了 5 元，找回几元？`,a:5-pay},
+  ...[5,7,10,10].map((T,i)=>{const p=i===2?ri(3,4):i===3?ri(6,8):ri(1,T-1);return{t:"pad",k:"dec",ask:`${T} 可以分成 ${p} 和几？`,dec:[T,p],a:T-p,stop:1}}),
+  ...["s1","s2","s3"].flatMap(g=>s[g].map(e=>({t:"pad",k:g,ask:"算一算",say:"",sum:e,a:val(e),stop:1}))),
+  W(`车上有 ${w1[0]} 个人，又上来 ${w1[1]} 个人，现在有几个人？`,w1[0]+w1[1]),
+  W(`有 ${w2[0]} 颗草莓，吃了 ${w2[1]} 颗，还剩几颗？`,w2[0]-w2[1]),
+  W(`你有 ${w3[0]} 张贴纸，小明有 ${w3[1]} 张，你比小明多几张？`,w3[0]-w3[1])]}
+ if(k==="eng")return[...shuf([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]).map(c=>({t:"zi",k:"up",c,abc:1})),...shuf([..."abcdefghijklmnopqrstuvwxyz"]).map(c=>({t:"zi",k:"low",c,abc:1})),
+  ...SOUNDS.map(c=>({t:"zi",k:"snd",c,abc:1,ask:"它在单词里发什么音？"})),
+  ...ENG.map(e=>({t:"judge",k:"eng",ask:e[3]||e[0],say:e[3]||e[0],en:1,h2:(e[3]?e[0]+"。":"")+e[1],h1:e[2]}))];
+ if(k==="ear"){const w2=pick([["西瓜","🍉"],["苹果","🍎"],["香蕉","🍌"]]),w3=pick([["幼儿园","🏫"],["巧克力","🍫"],["向日葵","🌻"]]),h=HEAD[n%3],t=TAIL[n%3];
+  const odd=(o,w)=>{const ask=`哪一个${w}的声音不一样？`;return{t:"odd",k:"ph"+(w==="开头"?2:3),ask,say:o.slice(0,3).map(x=>x[0]).join("。")+"。"+ask,items:o.slice(0,3),a:o[3]}};
+  return[{t:"drum",k:"ph1",ask:`“${w2[0]}”有几个声音，就敲几下鼓。`,e:w2[1],a:2},{t:"drum",k:"ph1",ask:`“${w3[0]}”有几个声音，就敲几下鼓。`,e:w3[1],a:3},odd(h,"开头"),odd(t,"结尾"),
+  J("ph4","听大人说两个声音，合起来是什么？","请大人慢慢读 b—à（爸）、m—ā（妈），两个都对","对一个",{say:"听大人说两个声音，合起来是什么？"})]}
+ if(k==="story"){const s=STORY[n%3];return[...ORDERS.map(o=>J("ins",...o,{hide:1})),{t:"story",k:"_",text:s.t},...s.q.map(q=>J("st",...q)),J("rt","你把这个故事讲给我听吧！","讲得有头有尾","讲出片段")]}
+ if(k==="find")return[{t:"find",k:"fd",cells:shuf([...Array(24).fill("t"),...Array(34).fill("c"),...Array(34).fill("s"),...Array(28).fill("d")])}];
+}
+
+/* ================= 计分（与家长手册一致） ================= */
+const step=(v,a,b)=>v>=a?2:v>=b?1:0;
+function stScore(r,s,k){const st=r.st[s];if(!st)return null;const ix=st.qs.map((q,i)=>q.k===k?i:-1).filter(i=>i>=0);if(!ix.length||ix.some(i=>!st.an[i]))return null;return sum(ix.map(i=>st.an[i].v))}
+const all=a=>a.some(v=>v===null||v===undefined)?null:sum(a);
+const AUTO={hz1:r=>stScore(r,"read","hz1"),hz2:r=>stScore(r,"read","hz2"),hz3:r=>stScore(r,"read","hz3"),hz4:r=>stScore(r,"read","hz4"),hz5:r=>stScore(r,"read","hz5"),pe:r=>stScore(r,"read","pe"),
+ num:r=>{const g=k=>stScore(r,"math",k),t=(k,a,b)=>{const v=g(k);return v===null?null:step(v,a,b)};return all([g("n1"),g("n2"),g("n3"),g("n4"),t("n5",9,6),t("n6",3,2),g("n7"),t("n8",2,1),t("n9",2,1),t("n10",3,1)])},
+ s1:r=>stScore(r,"math","s1"),s2:r=>stScore(r,"math","s2"),s3:r=>stScore(r,"math","s3"),
+ up:r=>stScore(r,"eng","up"),low:r=>stScore(r,"eng","low"),eng:r=>stScore(r,"eng","eng"),
+ ph:r=>{const a=stScore(r,"ear","ph1");return all([a===null?null:step(a,2,1),stScore(r,"ear","ph2"),stScore(r,"ear","ph3"),stScore(r,"ear","ph4")])},
+ ls:r=>all([stScore(r,"story","ins"),stScore(r,"story","st")])};
+const FIELDS=[["hz1","识字 1 级",10],["hz2","识字 2 级",10],["hz3","识字 3 级",15],["hz4","识字 4 级",15],["hz5","识字 5 级",14],["pe","短文读错字数",48],["num","数概念",20],["s1","第一关：10 以内",8],["s2","第二关：20 以内不进退位",4],["s3","第三关：20 以内进退位",4],["up","大写字母",26],["low","小写字母",26],["eng","英语听说",10],["ph","拼音前听音",8],["ls","指令 + 故事",20]];
+const num=v=>v===""||v===undefined||v===null||isNaN(v)?null:Number(v);
+const V=(r,k)=>num(r.m[k])??(AUTO[k]?AUTO[k](r):null);
+const arr=(r,k,n)=>all(Array.from({length:n},(_,i)=>r.m[k]?.[i]));
+const hzEst=r=>all([1,2,3,4,5].map(l=>{const v=V(r,"hz"+l);return v===null?null:v*STEP[l]}));
+const raz=(r,b)=>{const w=num(r.m["raz"+b+"w"]),e=num(r.m["raz"+b+"e"]);return w&&e!==null?Math.max(0,Math.round((w-e)/w*1000)/10):null};
+const CARE=["自己穿衣、洗漱","自己收拾第二天的包","30 分钟内自己吃完饭","如厕自理（含擦净、洗手）","玩完自己收拾"];
+const mins=t=>{if(!t)return null;const[h,m]=t.split(":").map(Number);return(h<12?h+24:h)*60+m};
+function care(r){const c=r.m.care||{},bed=(c.bed||[]).map(mins),n=Array.from({length:7},(_,i)=>bed[i]??null).filter(v=>v!==null).length;
+ if(n<7)return{n};const on=bed.filter(v=>v<=1260).length,days=[...CARE.map((_,i)=>(c["r"+i]||[]).filter(v=>v===2).length),on];
+ return{n,ok:days.filter(d=>d>=5).length,on,avg:sum(bed)/7}}
+function sport(r){const m=r.m,j=num(m.jump),l=num(m.legL),q=num(m.legR),b=num(m.ball),c=num(m.cut);if([j,l,q,b,c].includes(null))return null;return step(j,80,30)+step(Math.min(l,q),10,5)+step(b,20,5)+c}
+const C=(g,r)=>g?"green":r?"red":"yellow";
+function grade(r){
+ const o=[],P=(id,name,txt,col)=>o.push({id,name,txt:txt??"还没测完",col:col||"none"});
+ const c=care(r);c.n<7?P(1,"自理作息",c.n?`已记 ${c.n} / 7 天`:null):P(1,"自理作息",`${c.ok} / 6 项，平均 ${Math.floor(c.avg/60)%24}:${String(Math.round(c.avg%60)).padStart(2,"0")} 上床`,C(c.ok>=5&&c.on>=5,c.ok<=2||c.avg>1320));
+ const ls=V(r,"ls");P(2,"听指令听故事",ls===null?null:`${ls} / 20`,ls===null?"":C(ls>=16,ls<=7));
+ const q=num(r.m.quiet),qr=num(r.m.remind);P(3,"安静做事",q===null||qr===null?null:`${q} 分钟，提醒 ${qr} 次`,q===null||qr===null?"":C(q>=20&&qr<=2,q<10));
+ const e=hzEst(r),pe=V(r,"pe");if(e===null||pe===null)P(4,"识字",e===null?null:`约 ${e} 字，短文未测`);else{const w=20-V(r,"hz1")-V(r,"hz2");P(4,"识字",`约 ${e} 字，短文错 ${pe} 个`,C(e>=200&&pe<=3&&w<6,e<100||w>=6))}
+ const po=arr(r,"poem",6);P(5,"古诗",po===null?null:`${po} / 12`,po===null?"":C(po>=10,po<=4));
+ const w=arr(r,"write",6);P(6,"书写",w===null?null:`${w} / 12`,w===null?"":C(w>=10,w<=4));
+ const ph=V(r,"ph");P(7,"拼音前听音",ph===null?null:`${ph} / 8`,ph===null?"":C(ph>=6,ph<=2));
+ const nu=V(r,"num");P(8,"数概念",nu===null?null:`${nu} / 20`,nu===null?"":C(nu>=16,nu<=9));
+ const s=["s1","s2","s3"].map(k=>V(r,k));s.includes(null)?P(9,"加减"):P(9,"加减",`三关 ${s[0]}/8、${s[1]}/4、${s[2]}/4`,C(s[0]>=7&&s[1]>=3&&s[2]>=3,s[0]<=4));
+ const u=V(r,"up"),l=V(r,"low"),en=V(r,"eng");[u,l,en].includes(null)?P(10,"英语字母听说"):P(10,"英语字母听说",`大写 ${u}、小写 ${l}、听说 ${en}/10`,C(u>=24&&l>=22&&en>=7,u<16||en<=3));
+ const A=raz(r,"A"),B=raz(r,"B");A===null||B===null?P(11,"RAZ"):P(11,"RAZ",`A 级 ${A}%，B 级 ${B}%`,C(A>=90&&B>=95,A<90));
+ const sp=sport(r);P(12,"运动",sp===null?null:`${sp} / 8`,sp===null?"":C(sp>=7,sp<=2));
+ const so=arr(r,"social",5);P(13,"社交情绪",so===null?null:`${so} / 10`,so===null?"":C(so>=8,so<=3));
+ return o}
+function suggest(g){const f=(ids,c)=>ids.filter(i=>g[i-1].col===c),A=[1,2,3,13],B=[8,9,4,6],D=[5,7,10,11,12];
+ const red=[...f(A,"red"),...f(B,"red")];return[...red,...(red.length?[]:f(D,"red")),...f(B,"yellow"),...f(A,"yellow"),...f(D,"yellow")].slice(0,2)}
+// [红怎么练, 黄怎么练, 绿怎么维持, 6 月底目标, 红的三周目标, 黄的三周目标]
+const PLAN={
+1:["只抓两件：睡前收包、固定上床。上床每 3–4 天提早 15 分钟","贴图片清单，由提醒改为自己看图","让闪闪自己检查，大人不代劳","6 项都到 5 天；21 点前后上床","一周里收包做到 5 天，上床比现在早 30 分钟","6 项里有 5 项做到 5 天，含 21 点前上床"],
+2:["一步指令加复述，每天 3 条","两步指令，先复述再做；故事后问 2 个「为什么」","三步指令；换闪闪来当老师发指令","16 分以上","指令加故事达到 10 分","指令加故事达到 16 分"],
+3:["从实际时长起，每周加 2 分钟","一次 15 分钟，再到 20 分钟","保持 20 分钟，换不同任务","20 分钟，提醒不超过 2 次","能安静做事 10 分钟以上","安静做事 20 分钟，提醒不超过 2 次"],
+4:["停学新字，每天复习旧字 10 个，读旧课文","每天新字 2 个、旧字 8 个","每天新字 1 个，加读短文","小羊 5 级读完，约 270 字以上","1–2 级抽 20 个字，错不超过 3 个","抽查估计达到 200 字，或比这次多 30 字"],
+5:["36 首分成会、半会、忘；每周救回 2 首","每天背 1 首，忘的排两次","每周轮 6 首，再每周加 1 首新诗","抽 6 首，10 分以上","抽 6 首，得 6 分以上","抽 6 首，得 10 分以上"],
+6:["不写字，先玩控笔、剪纸、捏泥，每天 5 分钟","数字 1–10 描后写，每天半页；专治反写的","写 11–20，名字写进格子","10 分以上；姿势不用提醒","能沿虚线画，写对 6 个数字","10 个数字都写对，名字别人能认出"],
+7:["拍音节、找同开头的词，路上玩","加上两音合拼的口头游戏","维持；5 月后再接触单韵母","6 分以上；8 月底会拼简单音节","听音游戏得 4 分以上","听音游戏得 6 分以上"],
+8:["实物点数到 20，接着数、倒着数 10","凑十、十和几；读 20–50","数到 100，认整点半点和人民币","16 分以上","数概念得 12 分以上","数概念得 16 分以上"],
+9:["只做 5 以内分合，用积木","10 以内分合熟练，再做凑十","20 以内进退位，每天 5 题","三关 7/3/3 以上，会凑十；50 以内选做","第一关 8 题对 6 题","第一关对 7 题，第二、三关各对 3 题"],
+10:["大写每周 4 个，先不管小写","专练小写和易混的 b d p q","跟 Power Up 周课，学字母发音","大小写全认；听说 7 分以上","大写认到 20 个","大写 24 个、小写 22 个"],
+11:["重读 A 级，每周 2 本","A 级换新书；B 级大人带读，每周 1 本","B 级自己读，每周 2 本","B 级 95% 以上；C 级选做","没读过的 A 级，正确率 90%","没读过的 B 级，正确率 95%"],
+12:["哪项 0 分练哪项，每天 5 分钟","每周跳绳 4 次，每天总数约 100 下，可分组","保持，加球类","7 分以上","运动得 4 分以上","运动得 7 分以上"],
+13:["每天演一个场景：「请帮我」","演完到真实场合用一次","让闪闪自己点餐、问路","8 分以上；敢开口求助","能在提示后说出「请帮我」","在真实场合主动求助一次以上"]};
+const CN={green:"绿",yellow:"黄",red:"红",none:"未测"};
+
+/* ================= 孩子端 ================= */
+let view={p:"home"},tmp={},t0=0,lock=0,timer=null,passed=false;
+function go(v){hush();clearInterval(timer);timer=null;view=v;tmp={};scrollTo(0,0);render()}
+const isDone=k=>{const s=R().st[k];return!!s&&s.an.length>=s.qs.length};
+function vHome(){app.innerHTML=`<main class="sky"><div class="home"><div><h1>闪闪闯关</h1><p>点亮六颗星星</p></div><div class="doors"><button class="door" data-go="map">闪闪从这里进<small>开始闯关</small></button><button class="door p" data-go="gate">家长从这里进<small>安排、登记、看结果</small></button></div></div></main>`}
+function vMap(){
+ const ks=ORDER,d=ks.map(isDone),n=d.filter(Boolean).length;
+ const ln=ks.slice(1).map((k,i)=>{const a=STATIONS[ks[i]],b=STATIONS[k],on=d[i]&&d[i+1];return`<line x1="${a.x}" y1="${a.y-5}" x2="${b.x}" y2="${b.y-5}" stroke="${on?"#ffd25e":"rgba(255,255,255,.3)"}" stroke-width="${on?.6:.3}" ${on?"":'stroke-dasharray="1 1.4"'} vector-effect="none"/>`}).join("");
+ app.innerHTML=`<main class="sky"><div class="top"><button class="ghost" data-go="home">返回</button><span style="font-size:24px">${n===6?"星星全部点亮了！":`已经点亮 ${n} 颗星星`}</span><span style="width:70px"></span></div>
+ <div class="map"><svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln}</svg>${ks.map((k,i)=>{const s=STATIONS[k],st=R().st[k],half=st&&!d[i]&&st.an.length;return`<button class="star" style="left:${s.x}%;top:${s.y}%" data-play="${k}">${starSvg(d[i]?"#ffd25e":half?"#8f86b8":"#3c4b8c")}${s.n}<small>${d[i]?"已点亮":half?"接着闯":s.d}</small></button>`}).join("")}</div></main>`}
+function startSt(k){if(isDone(k)){go({p:"done",k,again:1});return}if(!R().st[k]){R().st[k]={qs:gen(k),an:[]};save()}go({p:"play",k})}
+function vDone(){const s=STATIONS[view.k];app.innerHTML=`<main class="sky"><div class="home"><div style="width:220px">${starSvg("#ffd25e")}</div><div><h1>${s.n}亮了！</h1><p>${view.again?"这颗星星已经点亮，去看看别的星星吧。":"你刚才一直在认真想，真不错。休息一下吧！"}</p></div><button class="door" data-go="map">回到星空</button></div></main>`;if(!view.again)speak("星星亮了！你刚才一直在认真想，休息一下吧！")}
+function clockSvg(h,m){const p=(a,r)=>[50+r*Math.sin(a*Math.PI/180),50-r*Math.cos(a*Math.PI/180)],H=p(h%12*30+m/2,20),M=p(m*6,31);
+ return`<svg viewBox="0 0 100 100" style="width:min(28vh,250px)" role="img" aria-label="钟面"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#1d2445" stroke-width="2"/>${Array.from({length:12},(_,i)=>{const q=p((i+1)*30,39);return`<text x="${q[0]}" y="${q[1]+3.4}" font-size="9.5" text-anchor="middle">${i+1}</text>`}).join("")}<path d="M50 50L${H}" stroke="#1d2445" stroke-width="4.5" stroke-linecap="round"/><path d="M50 50L${M}" stroke="#1d2445" stroke-width="2.2" stroke-linecap="round"/><circle cx="50" cy="50" r="2.6"/></svg>`}
+const SH={t:'<path d="M12 3L22 21H2z"/>',c:'<circle cx="12" cy="12" r="9.5"/>',s:'<path d="M3 3h18v18H3z"/>',d:'<path d="M12 1.5l3.1 6.9 7.4.8-5.5 5 1.6 7.3L12 17.8l-6.6 3.7L7 14.2 1.500 9.200l7.400-.8z"/>'};
+const NAME={t:"三角形",c:"圆形",s:"正方形",d:"星形"};
+const askH=q=>`<p class="ask">${q.say!==""?`<button class="say" data-say aria-label="再听一遍">${spk}</button>`:""}<span>${esc(q.ask)}</span></p>`;
+const padH=()=>`<div class="pad">${[1,2,3,4,5,6,7,8,9,"⌫",0,"✓"].map(x=>`<button data-pad="${x}" ${x==="✓"?'class="ok" id="ok" disabled aria-label="选好了"':x==="⌫"?'aria-label="擦掉"':""}>${x==="⌫"?"←":x}</button>`).join("")}</div>`;
+const slot='<span class="slot" id="slot" aria-live="polite"></span>',dunno='<button class="dunno" data-dunno>我还不会，跳过</button>';
+function body(q){switch(q.t){
+ case"zi":return`${q.ask?`<p class="ask">${esc(q.ask)}</p>`:""}<div class="${q.abc?"abc":"zi"}">${esc(q.c)}</div>`;
+ case"count":return`<div class="passage">${q.lines.map(l=>`<div>${l}</div>`).join("")}</div>`;
+ case"judge":return q.hide?`<div style="font-size:130px;line-height:1.2">👂</div><p class="ask"><button class="say" data-say aria-label="播放指令">${spk}</button><span>仔细听，照着做</span></p>`:`${q.lines?`<div class="passage" style="font-size:28px">${q.lines.map(l=>`<div>${l}</div>`).join("")}</div>`:""}${askH(q)}`;
+ case"story":return`<div style="font-size:130px;line-height:1.2">📖</div><p class="ask"><span>坐好，听一个故事</span></p><button class="door" style="width:auto;padding:18px 36px" data-story>${tmp.told?"正在讲…":"开始听"}</button>`;
+ case"pad":return`<div class="two"><div class="l">${askH(q)}${q.dots?`<svg viewBox="0 0 100 40" style="width:min(100%,62vh,820px);min-width:min(100%,600px);background:#fff;border-radius:16px" role="img" aria-label="一些圆点">${q.dots.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="#1d2445"/>`).join("")}</svg>${slot}`:q.row?`<div class="row">${q.row.map(x=>`<span>${x}</span>`).join("")}${slot}</div>`:q.sum?`<div class="sumrow">${q.sum.map(x=>`<span>${x}</span>`).join("")}<span>=</span>${slot}</div>`:q.dec?`<div class="sumrow" style="flex-direction:column;gap:4px"><span>${q.dec[0]}</span><svg viewBox="0 0 40 10" style="width:200px"><path d="M20 0L7 10M20 0L33 10" stroke="#1d2445" stroke-width=".9"/></svg><div style="display:flex;gap:70px;align-items:center"><span>${q.dec[1]}</span>${slot}</div></div>`:slot}</div><div>${padH()}${dunno}</div></div>`;
+ case"choice":return`${askH(q)}${q.clock?clockSvg(...q.clock):""}${q.row?`<div class="row">${q.row.map(x=>`<span>${x}</span>`).join("")}<span class="slot">?</span></div>`:""}<div class="opts">${q.opts.map(o=>`<button class="opt" ${q.small?'style="font-size:36px;min-height:84px"':""} data-opt="${o}">${o}</button>`).join("")}</div>${dunno}`;
+ case"zoo":return`${askH(q)}<div class="zoo">${q.z.map((z,i)=>`<button class="opt" data-opt="${i}" aria-label="${ZOO[z][1]}">${ZOO[z][0]}</button>`).join("")}</div>${dunno}`;
+ case"odd":return`${askH(q)}<div class="opts">${q.items.map((o,i)=>`<button class="opt" data-opt="${i}">${o[1]}<span>${o[0]}</span></button>`).join("")}</div>${dunno}`;
+ case"drum":return`${askH(q)}<div style="display:flex;gap:40px;align-items:center"><span style="font-size:110px;line-height:1.2">${q.e}</span><button class="drum" data-drum aria-label="敲鼓">🥁</button></div><div class="row" id="taps" style="min-height:60px;font-size:40px"></div><div class="opts"><button class="dunno" data-redrum>重新敲</button><button class="door" style="width:auto;padding:12px 32px;font-size:24px" data-drumok>敲好了</button></div>`;
+ case"find":return tmp.on?`<div class="find">${q.cells.map((c,i)=>`<button data-cell="${i}" aria-pressed="false" aria-label="${NAME[c]}"><svg viewBox="0 0 24 24" fill="#1d2445">${SH[c]}</svg></button>`).join("")}</div><button class="door" style="width:auto;padding:10px 32px;font-size:24px" data-findok>找完了</button>`:`<svg viewBox="0 0 24 24" style="width:150px" fill="#1d2445">${SH.t}</svg>${askH({ask:"把所有的三角形都点一下，越仔细越好。"})}<button class="door" style="width:auto;padding:16px 44px" data-findgo>开始找</button>`}}
+const autoType=q=>["pad","choice","zoo","odd","drum","find"].includes(q.t);
+function adult(q){
+ const bt=(k,t)=>`<button data-key="${k}" title="${t}">${k}</button>`;
+ const back=`<button data-back ${R().st[view.k].an.length?"":"disabled style='opacity:.4'"}>退回上一题</button>`;
+ if(q.t==="zi")return`<span class="t">大人看：按 <b>1</b> 会，按 <b>3</b> 不会。不提示、不纠正。</span>${bt(1,"会")}${bt(3,"不会")}${back}`;
+ if(q.t==="judge")return`<span class="t">大人看：<b>1</b> ${esc(q.h2)}　<b>2</b> ${esc(q.h1)}　<b>3</b> 暂时不会</span>${bt(1,"2 分")}${bt(2,"1 分")}${bt(3,"0 分")}${back}`;
+ if(q.t==="count")return`<span class="t">大人看：请闪闪指着读，读错或卡住 5 秒被告知，都点一次「加一」。</span><button data-err="-1">减一</button><b id="err" style="font-size:22px">${tmp.err||0}</b><button data-err="1">加一</button><button data-errok>读完了</button>${back}`;
+ if(q.t==="story")return`<span class="t">大人看：只讲一遍。想自己读的话，<button data-showstory>显示故事文字</button></span><button data-storyok>讲完了</button>${back}`;
+ return`<span class="t">大人看：这题电脑自动记录，请不要提示。${q.t==="find"?"限时 3 分钟，到时间自动结束。":""}</span>${back}`}
+function vPlay(){const st=R().st[view.k],q=st.qs[st.an.length];if(!q){go({p:"done",k:view.k});return}
+ app.innerHTML=`<main class="play"><div class="top"><button class="ghost" data-go="map">休息一下</button><div class="prog" role="progressbar" aria-label="进度" aria-valuemin="0" aria-valuemax="${st.qs.length}" aria-valuenow="${st.an.length}"><i style="width:${st.an.length/st.qs.length*100}%"></i></div>${starSvg("#ffd25e").replace("<svg",'<svg style="width:40px"')}</div><section class="card">${body(q)}</section><div class="adult">${adult(q)}</div></main>`;
+ t0=Date.now()}
+const curQ=()=>{const s=R().st[view.k];return s.qs[s.an.length]};
+function sayQ(){const q=curQ();if(!q)return;if(q.t==="find")speak("把所有的三角形都点一下，越仔细越好。");else if(["zi","count","story"].includes(q.t))return;else if(q.say!=="")speak(q.say||q.ask,q.en?"en-US":"zh-CN")}
+function answer(v,x={}){
+ if(Date.now()<lock)return;lock=Date.now()+300;
+ const st=R().st[view.k],q=st.qs[st.an.length];if(!q)return;
+ st.an.push({v,s:Math.round((Date.now()-t0)/100)/10,...x});
+ const skip=k=>{while(st.an.length<st.qs.length&&st.qs[st.an.length].k===k)st.an.push({v:0,skip:1})};
+ if(q.stop){const l=st.an.slice(-4),i=st.an.length;if(l.length===4&&l.every((a,j)=>a.v===0&&st.qs[i-4+j].k===q.k))skip(q.k)}
+ const got=k=>sum(st.qs.map((z,i)=>z.k===k&&st.an[i]?st.an[i].v:0));
+ const nx=st.qs[st.an.length];
+ if(nx&&/^hz/.test(q.k)&&nx.k!==q.k&&got(q.k)===0)for(let l=+q.k[2]+1;l<=5;l++)skip("hz"+l);
+ if(nx&&nx.k==="s3"&&q.k!=="s3"&&got("s1")<7)skip("s3");
+ save();tmp={};clearInterval(timer);timer=null;hush();render();
+ if(view.p==="play"){const p=document.createElement("div");p.className="pop";p.innerHTML=starSvg("#ffd25e");document.body.append(p);setTimeout(()=>p.remove(),650);sayQ()}}
+function back(){const a=R().st[view.k].an;while(a.length&&a[a.length-1].skip)a.pop();a.pop();save();clearInterval(timer);timer=null;tmp={};render()}
+function padKey(x){const q=curQ();if(!q||q.t!=="pad")return;tmp.n=tmp.n||"";if(x==="✓"){if(!tmp.n)return;const n=+tmp.n;answer(q.k==="n1"?(n===q.a?2:Math.abs(n-q.a)===1?1:0):+(n===q.a),{g:n});return}
+ if(x==="⌫")tmp.n=tmp.n.slice(0,-1);else if(tmp.n.length<3)tmp.n+=x;$("#slot").textContent=tmp.n;$("#ok").disabled=!tmp.n}
+function findDone(){const q=curQ();if(!q||q.t!=="find")return;const on=[...(tmp.sel||[])],h=on.filter(i=>q.cells[i]==="t").length;lock=0;answer(h,{miss:on.length-h})}
+function judge(k){const q=curQ();if(!q)return;if(q.t==="zi"&&(k===1||k===3))answer(+(k===1));else if(q.t==="judge")answer(3-k)}
+
+/* ================= 家长端 ================= */
+const seg=(k,i,labels=["0","1","2"])=>{const v=i===null?R().m[k]:R().m[k]?.[i];return`<span class="seg">${labels.map((l,n)=>`<button data-seg="${k}" data-i="${i??""}" data-v="${n}" aria-pressed="${v===n}">${l}</button>`).join("")}</span>`};
+const inp=(k,max,ph="")=>`<input type="number" min="0" max="${max}" data-m="${k}" value="${esc(R().m[k]??"")}" placeholder="${ph}" aria-label="${k}">`;
+let gateQ=null;
+function vGate(){if(!gateQ)gateQ=[ri(6,9),ri(6,9)];app.innerHTML=`<main class="sky"><form class="gate" id="gate"><p>请家长算一下</p><p style="font-size:34px;margin:8px">${gateQ[0]} × ${gateQ[1]} = <input id="ga" inputmode="numeric" autocomplete="off" aria-label="答案"></p><p id="gm" class="mute">&nbsp;</p><button class="btn">进入</button> <button class="btn o" type="button" data-go="home">返回</button></form></main>`;$("#ga").focus()}
+const TABS={plan:"安排",log:"登记",result:"结果与目标",detail:"错在哪",data:"数据"};
+function vParent(){const t=view.tab;
+ app.innerHTML=`${storeBad?'<div class="warn">浏览器没有允许保存数据，关掉页面记录会丢。请换用 Chrome 或 Safari 的普通窗口。</div>':""}<main class="par"><header><h1>闪闪入学准备 · 家长端</h1><label class="noprint">查看 <select id="round">${S.rounds.map((r,i)=>`<option value="${i}" ${i===S.cur?"selected":""}>${esc(r.name)}（${esc(r.date)}）</option>`).join("")}</select></label><button class="btn o noprint" data-go="home">回首页</button></header><nav class="tabs">${Object.entries(TABS).map(([k,n])=>`<button data-tab="${k}" ${k===t?'aria-current="page"':""}>${n}</button>`).join("")}</nav>${{plan:pPlan,log:pLog,result:pResult,detail:pDetail,data:pData}[t]()}</main>`}
+function pPlan(){const r=R();return`<h2>六颗星星</h2><p>建议分四天做，一天一到两颗。每颗都能随时点「休息一下」，下次从原处继续。</p><div class="scroll"><table><tr><th>哪天</th><th>星星</th><th>大约</th><th>大人做什么</th><th>进度</th><th></th></tr>${ORDER.map(k=>{const s=STATIONS[k],st=r.st[k];return`<tr><td>${s.day}</td><td>${s.n}：${s.d}</td><td>${s.min} 分钟</td><td>${s.adult}</td><td>${isDone(k)?"已完成":st?`${st.an.length} / ${st.qs.length}`:"未开始"}</td><td>${st?`<button class="btn o" data-reset="${k}">重测</button>`:""}</td></tr>`}).join("")}</table></div>
+ <h2>离开电脑做的</h2><p>握笔写字、运动、安静做事、背古诗、读 RAZ、社交聊天和七天作息，电脑测不准，请线下完成后到「登记」里填。写字用打印题卡第 8–9 页。</p>
+ <h2>测的时候</h2><p>大人坐在闪闪旁边。需要念出来的题，用键盘 1、2、3 记录；在 iPad 上就点右下角的 1、2、3。屏幕上不会显示对错。</p><p>答错不纠正，也不当场教。闪闪不想做了就点「休息一下」，第二天再来。</p><p>同一组连错 4 题会自动跳过剩下的，不用硬撑。字母不跳，会测完 26 个。</p><p>题目会用电脑语音读出来，请先打开音量。语音不清楚时，大人照着屏幕读一遍就行。</p>`}
+const WR=[["观察握笔与坐姿","三指握笔、背直、眼离纸约一尺","提醒后能做到"],["画三条虚线","基本不离线","有几处离线"],["写自己的名字","完整、别人能认出","缺笔画或要看样子"],["从 1 写到 10","10 个都对（允许 1 个反写）","对 6–9 个"],["听写 3、7、5、9、2","全对","对 3–4 个"],["照写笔画和五个字","结构对、在格子里","能认出但歪或出格"]];
+const SO=[["上课想上厕所，怎么办？","举手告诉老师","说忍着，提示后改"],["老师讲的你没听懂，怎么办？","主动问或请帮忙","提示后说出"],["同学拿走了你的橡皮，怎么办？","先用语言表达","只说告诉老师或大人"],["想和小朋友一起玩，你会怎么说？","说出一句具体的话","知道要问，说不出话"],["上一次生气是什么时候？后来怎么好的？","说出感受和办法","只说出感受或只说事情"]];
+const rub=(k,a)=>`<div class="scroll"><table><tr><th>题目</th><th>2 分</th><th>1 分</th><th>得分</th></tr>${a.map((x,i)=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td><td>${seg(k,i)}</td></tr>`).join("")}</table></div>`;
+function pLog(){const r=R(),c=r.m.care||{},pm=r.m.poemNames||[];
+ return`<p class="mute">填了就自动保存。</p><h2>七天自理与作息</h2><p>不催不帮就做到，点成 ✓；提醒了才做，点成 △；没做到留空。上床时间每天都要填，七天填满才出结果。</p><div class="scroll"><table><tr><th>项目</th>${[..."一二三四五六日"].map(d=>`<th>${d}</th>`).join("")}</tr>${CARE.map((n,i)=>`<tr><td>${n}</td>${Array.from({length:7},(_,d)=>{const v=c["r"+i]?.[d]||0;return`<td><button class="btn o" style="min-width:46px;padding:4px 8px" data-care="${i}" data-d="${d}" aria-label="${n} 周${"一二三四五六日"[d]} ${["没做到","提醒后","自己做到"][v]}">${["　","△","✓"][v]}</button></td>`}).join("")}</tr>`).join("")}${[["bed","上床时间"],["wake","起床时间"]].map(([k,n])=>`<tr><td>${n}</td>${Array.from({length:7},(_,d)=>`<td><input type="time" data-time="${k}" data-d="${d}" value="${esc(c[k]?.[d]||"")}" aria-label="${n} 周${"一二三四五六日"[d]}"></td>`).join("")}</tr>`).join("")}</table></div>
+ <h2>安静做事</h2><p>平日晚上做一次涂色、拼图或贴纸，不看屏幕。坚持了 ${inp("quiet",120)} 分钟，提醒了 ${inp("remind",50)} 次。</p>
+ <h2>古诗</h2><p>把 36 首诗名贴进来，一行一首，再随机抽 6 首。整首自己背出 2 分，提示一两次背完 1 分。</p><textarea id="poems" rows="3" placeholder="一行一首">${esc(S.poems)}</textarea><p><button class="btn o" data-draw>抽 6 首</button> <span class="mute" id="drawmsg"></span></p><table>${Array.from({length:6},(_,i)=>`<tr><td>${esc(pm[i]||`第 ${i+1} 首`)}</td><td>${seg("poem",i)}</td></tr>`).join("")}</table>
+ <h2>书写（打印题卡第 8–9 页）</h2>${rub("write",WR)}
+ <h2>运动</h2><p>1 分钟跳绳 ${inp("jump",300)} 个　最长连续 ${inp("jumpmax",999)} 个　每天总数约 ${inp("jumpday",2000)} 下</p><p>单脚站：左 ${inp("legL",120)} 秒，右 ${inp("legR",120)} 秒　连续拍球 ${inp("ball",500)} 个</p><p>剪下一个碗口大的圆：${seg("cut",null,["剪不下来","有明显棱角","基本沿线"])}</p>
+ <h2>社交与情绪</h2><p>用聊天的口气问，也可以参考老师的说法。</p>${rub("social",SO)}
+ <h2>RAZ（用没读过的书）</h2><p>A 级：总词数 ${inp("razAw",999)}　错词数 ${inp("razAe",999)}</p><p>B 级：总词数 ${inp("razBw",999)}　错词数 ${inp("razBe",999)}</p>
+ <h2>电脑测的分数</h2><p>灰色数字是电脑自动记的。如果用纸质题卡测过，或者想更正，直接填写就会以你填的为准；清空则恢复自动。</p><div class="scroll"><table><tr><th>项目</th><th>满分</th><th>分数</th></tr>${FIELDS.map(([k,n,m])=>`<tr><td>${n}</td><td>${k==="pe"?"填错几个":m}</td><td>${inp(k,m,AUTO[k](r)??"未测")}</td></tr>`).join("")}</table></div>`}
+const nextMon=()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));return ymd(d)};
+const plus=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return`${d.getMonth()+1}/${d.getDate()}`};
+function pace(e,start){if(e===null)return"";if(e>=240)return`估计已有约 ${e} 字，小羊 5 级读完后可以继续往 500 字走，仍以每天 1 个新字为宜。`;
+ const w=Math.max(1,Math.round((new Date("2027-06-30T12:00")-new Date(start+"T12:00"))/6048e5)-4),n=(310-e)/w;return n>12?`按 6 月底读完 5 级算，每周要 ${Math.ceil(n)} 个新字，太赶了。建议把目标改为读完 4 级。`:`估计约 ${e} 字，到 6 月底读完小羊 5 级，每周约 ${Math.ceil(n)} 个新字。`}
+function pResult(){const r=R(),g=grade(r),n=g.filter(x=>x.col!=="none").length,sg=suggest(g),start=r.start||nextMon();if(n===13&&!r.start){r.start=start;save()}
+ const f=[0,1].map(i=>r.focus?.[i]??sg[i]??0);
+ const foc=(id,i)=>{const x=g[id-1],p=PLAN[id];return`<div><h3>重点${"一二"[i]}：<select data-focus="${i}" class="noprint"><option value="0">暂不选</option>${g.map(o=>`<option value="${o.id}" ${o.id===id?"selected":""}>${o.name}（${CN[o.col]}）</option>`).join("")}</select> ${id?`<span class="tag ${x.col}">${x.name} · ${CN[x.col]}</span>`:""}</h3>${id&&x.col!=="none"?`<p><b>现在：</b>${esc(x.txt)}</p><p><b>怎么练：</b>${p[["red","yellow","green"].indexOf(x.col)]}</p><p><b>${plus(start,20)} 要达到：</b>${x.col==="red"?p[4]:x.col==="yellow"?p[5]:"保持现在的水平"}</p>`:`<p class="mute">${id?"这一项还没测完。":"测完后会自动建议。"}</p>`}</div>`};
+ const cmp=S.rounds.length>1?`<h2>几次测评对比</h2><div class="scroll"><table><tr><th>能力</th>${S.rounds.map(x=>`<th>${esc(x.name)}<br><span class="mute">${esc(x.date)}</span></th>`).join("")}</tr>${g.map((x,i)=>`<tr><td>${x.name}</td>${S.rounds.map(q=>{const z=grade(q)[i];return`<td><span class="tag ${z.col}">${CN[z.col]}</span> ${z.col==="none"?"":esc(z.txt)}</td>`}).join("")}</tr>`).join("")}</table></div>`:"";
+ return`<p style="max-width:none">13 项里已有 ${n} 项出结果。${n<13?"没测完的不会当成不会，也不参与选重点；全部测完后重点可能会变。":""}<button class="btn noprint" style="float:right" onclick="print()">打印这一页</button></p>
+ <h2>先抓这两件</h2><p class="noprint">系统先看自理、听讲、专注和社交，再看数学、识字和书写。你也可以自己改。</p><div class="focus">${f.map(foc).join("")}</div>
+ <p style="margin-top:14px">从哪天开始：<input type="date" id="start" value="${esc(start)}">，做三周，到 ${plus(start,20)}，再只复测这两项。</p><p>${pace(hzEst(r),start)}</p>
+ <h2>十三项结果与目标</h2><div class="scroll"><table><tr><th>能力</th><th>结果</th><th>测得</th><th>这三周</th><th>6 月底目标</th></tr>${g.map(x=>`<tr><td>${x.id} ${x.name}</td><td><span class="tag ${x.col}">${CN[x.col]}</span></td><td>${esc(x.txt)}</td><td>${x.col==="none"?"":PLAN[x.id][["red","yellow","green"].indexOf(x.col)]}</td><td>${PLAN[x.id][3]}</td></tr>`).join("")}</table></div>
+ <p class="mute">绿是稳了，黄是推进中，红是先补。分界线是按这份计划定的经验值，不是官方标准，也不用来和别的孩子比。若平时常听不清、看近物眯眼、说话多数外人听不懂，或专注长期明显困难，建议问一下儿保科。</p>
+ <h2>一周怎么排</h2><div class="scroll"><table><tr><th></th>${["周一","周二","周三","周四","周五","周末"].map(d=>`<th>${d}</th>`).join("")}</tr><tr><td>${f[0]?g[f[0]-1].name:"重点一"}<br>12 分钟</td>${"✓✓✓✓✓".split("").map(x=>`<td>${x}</td>`).join("")}<td>玩成游戏</td></tr><tr><td>${f[1]?g[f[1]-1].name:"重点二"}<br>10 分钟</td><td>✓</td><td>✓</td><td>休息</td><td>✓</td><td>✓</td><td>10 分钟</td></tr><tr><td>维持 5 分钟</td><td>古诗</td><td>英语字母</td><td>RAZ</td><td>古诗</td><td>听音游戏</td><td>动画或百科</td></tr><tr><td>亲子阅读 15 分钟</td>${"✓✓✓✓✓✓".split("").map(x=>`<td>${x}</td>`).join("")}</tr></table></div><p class="mute">重点如果是自理、社交或安静做事，就融进生活，不占学习时间。</p>${cmp}`}
+function pDetail(){const r=R(),bad=(s,f)=>(r.st[s]?.qs||[]).map((q,i)=>[q,r.st[s].an[i]]).filter(([q,a])=>a&&f(q,a));
+ const has=k=>r.st[k]?.an.length;let h="";
+ if(has("read")){h+="<h2>还不认识的字</h2><p>「没测」是连错后自动跳过的。</p><table>"+[1,2,3,4,5].map(l=>{const w=bad("read",(q,a)=>q.k==="hz"+l&&!a.v&&!a.skip).map(x=>x[0].c),s=bad("read",(q,a)=>q.k==="hz"+l&&a.skip).length;return`<tr><td style="width:70px">${l} 级</td><td><span class="big">${w.join("")||"—"}</span>${s?`<br><span class="mute">没测 ${s} 个</span>`:""}</td></tr>`}).join("")+"</table>"}
+ if(has("math")){const w=bad("math",(q,a)=>q.t==="pad"&&q.k!=="n1"&&a.g!==undefined&&a.g!==q.a),ok=bad("math",(q,a)=>/^s\d$/.test(q.k)&&a.v&&!a.skip).map(x=>x[1].s).sort((a,b)=>a-b);
+  h+=`<h2>做错的数学题</h2>${w.length?`<table><tr><th>题目</th><th>闪闪的答案</th><th>正确答案</th></tr>${w.map(([q,a])=>`<tr><td>${q.sum?q.sum.join(" "):q.row?q.row.join("、")+"、？":esc(q.ask)}</td><td>${a.g}</td><td>${q.a}</td></tr>`).join("")}</table>`:"<p>输入数字的题目前没有算错的。</p>"}${ok.length?`<p>算对的加减题，一般用 ${ok[Math.floor(ok.length/2)]} 秒（含按键）。超过 10 秒多半还在从头数。</p>`:""}`;
+  const nr=bad("math",(q,a)=>q.k==="n5"&&!a.v).map(x=>x[0].c);if(nr.length)h+=`<p>还不会读的数：${nr.join("、")}</p>`}
+ if(has("eng")){const L=k=>bad("eng",(q,a)=>q.k===k&&!a.v).map(x=>x[0].c).join("　")||"—";h+=`<h2>字母</h2><table><tr><td>不认识的大写</td><td>${L("up")}</td></tr><tr><td>不认识的小写</td><td>${L("low")}</td></tr><tr><td>不会的发音（参考）</td><td>${L("snd")}</td></tr></table>`}
+ if(isDone("find")){const a=r.st.find.an[0];h+=`<h2>小侦探（参考）</h2><p>24 个三角形找到 ${a.v} 个，误点 ${a.miss} 个，用时 ${Math.round(a.s)} 秒。</p>`}
+ if(isDone("story")){const v=stScore(r,"story","rt");h+=`<h2>复述故事（参考）</h2><p>${["讲不出来","讲出片段","讲得有头有尾"][v]}</p>`}
+ return h||"<p>闪闪开始闯关后，这里会列出具体错在哪些字、哪些题。</p>"}
+function pData(){return`<h2>再测一次</h2><p>三周后、4 月中旬、6 月底和 8 月中旬，各开一次新的。识字和算式会自动换题，之前的结果会保留，用来对比。</p><button class="btn" data-newround>开始第 ${S.rounds.length+1} 次测评</button>
+ <h2>备份</h2><p>记录只存在这台设备的这个浏览器里，电脑和 iPad 之间不会自动同步。每测完一次，请下载一份备份；换设备时，用备份恢复。</p><p><b>用 iPad 的话：</b>先在 Safari 点「分享」，选「添加到主屏幕」，以后都从主屏幕图标打开。直接在 Safari 里用，隔一段时间没打开，系统可能会清掉记录。主屏幕图标和 Safari 里的记录是分开的，所以请先添加，再开始测。</p><button class="btn" data-export>下载备份</button> <label class="btn o" style="display:inline-block;cursor:pointer">从备份恢复<input type="file" id="imp" accept=".json,.txt,application/json,text/plain" style="position:absolute;opacity:0;width:1px;height:1px"></label><p id="impmsg" class="mute" role="status"></p>`}
+
+/* ================= 事件 ================= */
+function render(){({home:vHome,map:vMap,play:vPlay,done:vDone,gate:vGate,parent:vParent})[view.p]()}
+const reP=()=>{save();const y=scrollY;render();scrollTo(0,y)};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset,has=k=>k in d,m=R().m;
+ if(has("go")){if(d.go==="gate"){gateQ=null;go(passed?{p:"parent",tab:"plan"}:{p:"gate"})}else{if(d.go==="home")passed=false;go({p:d.go})}}
+ else if(has("play")){startSt(d.play);if(view.p==="play")sayQ()}
+ else if(has("say")){tmp.re=1;sayQ()}
+ else if(has("key"))judge(+d.key)
+ else if(has("back"))back()
+ else if(has("pad"))padKey(d.pad)
+ else if(has("dunno"))answer(0,{dk:1})
+ else if(has("opt")){const q=curQ(),ok=d.opt===String(q.a);answer(q.t==="odd"?(ok?(tmp.re?1:2):0):+ok,{g:d.opt})}
+ else if(has("drum")){tmp.n=(tmp.n||0)+1;$("#taps").textContent="● ".repeat(Math.min(tmp.n,8))}
+ else if(has("redrum")){tmp.n=0;$("#taps").textContent=""}
+ else if(has("drumok")){if(tmp.n)answer(+(tmp.n===curQ().a),{g:tmp.n})}
+ else if(has("err")){tmp.err=Math.max(0,Math.min(48,(tmp.err||0)+ +d.err));$("#err").textContent=tmp.err}
+ else if(has("errok"))answer(tmp.err||0)
+ else if(has("story")){speak(curQ().text);b.textContent="正在讲…"}
+ else if(has("showstory")){$(".card").innerHTML=`<p style="font-size:24px;max-width:34em">${curQ().text}</p>`}
+ else if(has("storyok"))answer(0)
+ else if(has("findgo")){tmp={on:1,sel:new Set()};hush();render();timer=setInterval(()=>{if(Date.now()-t0>=180000)findDone()},500)}
+ else if(has("cell")){const i=+d.cell,on=!tmp.sel.has(i);on?tmp.sel.add(i):tmp.sel.delete(i);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}
+ else if(has("findok"))findDone()
+ else if(has("tab")){view.tab=d.tab;scrollTo(0,0);render()}
+ else if(has("seg")){const v=+d.v;if(d.i==="")m[d.seg]=m[d.seg]===v?null:v;else{m[d.seg]=m[d.seg]||[];m[d.seg][+d.i]=m[d.seg][+d.i]===v?null:v}reP()}
+ else if(has("care")){m.care=m.care||{};const a=m.care["r"+d.care]=m.care["r"+d.care]||[];a[+d.d]=((a[+d.d]||0)+2)%3;reP()}
+ else if(has("draw")){const l=S.poems.split(/\n/).map(x=>x.trim()).filter(Boolean);if(l.length<6)$("#drawmsg").textContent="至少要填 6 首";else if(!(m.poem||[]).some(v=>v!=null)||confirm("重新抽会清掉这 6 首的得分，继续吗？")){m.poemNames=shuf(l).slice(0,6);m.poem=[];reP()}}
+ else if(has("reset")){if(confirm(`重测会清掉「${STATIONS[d.reset].n}」这次的答题记录，并换一套题。继续吗？`)){delete R().st[d.reset];reP()}}
+ else if(has("newround")){if(confirm("开始新的一次测评？之前的结果会保留。")){S.rounds.push(newRound(`第 ${S.rounds.length+1} 次`));S.cur=S.rounds.length-1;save();view.tab="plan";render()}}
+ else if(has("export")){const nm=`闪闪测评备份_${ymd(new Date())}`,fs=[["json","application/json"],["txt","text/plain"]].map(([x,t])=>new File([JSON.stringify(S)],nm+"."+x,{type:t})),f=navigator.maxTouchPoints>1&&navigator.canShare&&fs.find(f=>navigator.canShare({files:[f]}));
+  if(f){navigator.share({files:[f]}).then(()=>{$("#impmsg").textContent="备份已交给你选的位置"}).catch(()=>{});return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download=`闪闪测评备份_${ymd(new Date())}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+});
+document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="gate")return;if(+$("#ga").value===gateQ[0]*gateQ[1]){passed=true;go({p:"parent",tab:"plan"})}else{$("#gm").textContent="不对，再算一次";$("#ga").select()}});
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset,m=R().m;
+ if(t.id==="round"){S.cur=+t.value;save();render()}
+ else if("m" in d){if(t.value!==""){const v=Math.max(0,Math.min(+t.max,Math.round(+t.value)));t.value=v;m[d.m]=v}else delete m[d.m];save()}
+ else if("time" in d){m.care=m.care||{};(m.care[d.time]=m.care[d.time]||[])[+d.d]=t.value;save()}
+ else if("focus" in d){const sg=suggest(grade(R()));R().focus=R().focus||[sg[0]??0,sg[1]??0];R().focus[+d.focus]=+t.value;reP()}
+ else if(t.id==="start"&&t.value){R().start=t.value;reP()}
+ else if(t.id==="poems"){S.poems=t.value;save()}
+ else if(t.id==="imp"&&t.files[0]){t.files[0].text().then(x=>{const o=JSON.parse(x);if(!Array.isArray(o.rounds)||!o.rounds.length||!o.rounds.every(r=>r.st&&r.m))throw 0;if(!confirm(`备份里有 ${o.rounds.length} 次测评，恢复会替换现在的全部记录。继续吗？`))return;o.cur=Math.min(Math.max(0,+o.cur||0),o.rounds.length-1);o.poems=String(o.poems||"");S=o;save();render();$("#impmsg").textContent="已恢复"}).catch(()=>{$("#impmsg").textContent="这个文件读不出来，请选之前下载的备份文件"})}});
+document.addEventListener("keydown",e=>{if(view.p!=="play"||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const q=curQ();if(!q)return;
+ if(q.t==="pad"){if(/^\d$/.test(e.key))padKey(e.key);else if(e.key==="Backspace"){e.preventDefault();padKey("⌫")}else if(e.key==="Enter"){e.preventDefault();padKey("✓")}}
+ else if(/^[123]$/.test(e.key))judge(+e.key)});
+render();
+</script>
+</body>
+</html>
