@@ -66,7 +66,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;to
 .tag{display:inline-block;border-radius:6px;padding:2px 11px;font-weight:600;white-space:nowrap}.green{background:var(--gb);color:var(--g)}.yellow{background:var(--yb);color:var(--y)}.red{background:var(--rb);color:var(--r)}.none{background:#e9ebf2;color:var(--mute)}
 .mute{color:var(--mute);font-size:14px}.focus{display:grid;grid-template-columns:1fr 1fr;gap:18px}.focus>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px}.focus h3{margin-top:0;font-size:18px}
 .big{font-family:var(--kai);font-size:26px;letter-spacing:.2em}
-.gate{max-width:420px;margin:18vh auto;background:#fff;color:var(--ink);padding:30px;border-radius:18px;text-align:center}.gate input{font-size:24px;width:130px;text-align:center;border:1px solid #a9b2cc;border-radius:8px;padding:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{font-family:var(--kai);font-size:26px;line-height:1.2;min-width:46px;min-height:46px;padding:5px;border:1px solid var(--line);border-radius:8px;background:#fff;display:inline-grid;place-items:center}.chip.y{background:var(--gb);border-color:#9dd0b3}.chip.n{background:var(--rb);border-color:#e5aaa3}.lib{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:12px 0}.lib h3{margin:0}.gate{max-width:420px;margin:18vh auto;background:#fff;color:var(--ink);padding:30px;border-radius:18px;text-align:center}.gate input{font-size:24px;width:130px;text-align:center;border:1px solid #a9b2cc;border-radius:8px;padding:6px}
 .warn{background:var(--rb);color:var(--r);padding:10px 16px}
 @media(orientation:portrait) and (max-width:1100px){.find{grid-template-columns:repeat(12,1fr)}.two{flex-direction:column;gap:26px}.two>.l{flex:none;width:100%}.zoo{flex-wrap:wrap;justify-content:center}.pad button{height:64px}.row{font-size:54px;gap:14px}.row .slot{min-width:100px;height:88px}}
 @media(max-width:760px){.focus{grid-template-columns:1fr}.two{flex-direction:column;gap:20px}.home h1{font-size:42px}.sumrow{font-size:46px}.passage{font-size:27px}}
@@ -137,6 +137,9 @@ const KEY="shanshan-assess-v1";let storeBad=false,S;
 const newRound=n=>({name:n,date:ymd(new Date()),st:{},m:{}});
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.rounds)||!S.rounds.length)S={rounds:[newRound("第 1 次")],cur:0,poems:""};
+const cleanLib=a=>(Array.isArray(a)?a:[]).filter(g=>g&&/^\w+$/.test(g.id)&&typeof g.chars==="string").map(g=>({id:g.id,name:String(g.name||"未命名").slice(0,20),lv:!!g.lv,on:g.on!==false,chars:[...new Set(han(g.chars))].join("")}));
+const han=t=>String(t).match(/\p{Script=Han}/gu)||[];
+S.lib=cleanLib(S.lib);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeBad=false}catch(e){storeBad=true}}
 const R=()=>S.rounds[S.cur];
 
@@ -144,6 +147,14 @@ const R=()=>S.rounds[S.cur];
 function sampleHz(l){ // 分段随机抽，尽量避开前几次用过的字
   const used=new Set(S.rounds.flatMap((r,i)=>i===S.cur?[]:(r.st.read?.qs||[]).filter(q=>q.t==="zi").map(q=>q.c)));
   return Array.from({length:NHZ[l]},(_,i)=>{const seg=[...LV[l].slice(i*STEP[l],(i+1)*STEP[l])],f=seg.filter(c=>!used.has(c));return pick(f.length?f:seg)})}
+const prevHz=l=>{const r=S.rounds.slice(0,S.cur).reverse().find(r=>V(r,"hz"+l)!==null);return r?V(r,"hz"+l)/NHZ[l]:0};
+const libOn=()=>S.lib.filter(g=>g.on&&g.chars).sort((a,b)=>b.lv-a.lv||(a.lv?+a.id.slice(2)-+b.id.slice(2):0));
+function genHz(){ // 有自加的字时，上次已稳（九成以上）的级别只抽 5 个，总量不涨太多
+  const L=libOn(),per=L.length?Math.max(3,Math.min(10,Math.floor(20/L.length))):0;
+  const used=new Set(S.rounds.flatMap((r,i)=>i===S.cur?[]:(r.st.read?.qs||[]).filter(q=>q.t==="zi").map(q=>q.c)));
+  const z=(k,c)=>({t:"zi",k,c,stop:1});
+  return[...[1,2,3,4,5].flatMap(l=>{let a=sampleHz(l);if(L.length&&prevHz(l)>=.9)a=shuf(a).slice(0,5);return a.map(c=>z("hz"+l,c))}),
+   ...L.flatMap(g=>{const a=shuf([...g.chars]);return[...a.filter(c=>!used.has(c)),...a.filter(c=>used.has(c))].slice(0,per).map(c=>z("x_"+g.id,c))})]}
 function uniq(n,f){const s=new Map();let guard=0;while(s.size<n&&guard++<500){const e=f();s.set(e.join(),e)}return[...s.values()]}
 const add=(a,b)=>[a,"+",b],sub=(a,b)=>[a,"−",b],val=e=>e[1]==="+"?e[0]+e[2]:e[0]-e[2];
 function genSums(){return{
@@ -154,7 +165,7 @@ function genDots(n){const p=[];let g=0;while(p.length<n&&g++<9000){const q=[ri(5
 function gen(k){
  const n=S.cur,J=(g,ask,h2,h1,x={})=>({t:"judge",k:g,ask,h2,h1,say:ask,...x});
  if(k==="read"){const p=PASS[n%PASS.length];return[
-  ...[1,2,3,4,5].flatMap(l=>sampleHz(l).map(c=>({t:"zi",k:"hz"+l,c,stop:1}))),
+  ...genHz(),
   {t:"count",k:"pe",lines:p.t},...p.q.map(q=>J("pq",...q,{lines:p.t}))]}
  if(k==="math"){
   const N=ri(15,19),s=genSums(),x=ri(1,7),h=ri(2,11);let h2;do h2=ri(1,11);while(h2===h);
@@ -199,7 +210,10 @@ function gen(k){
 const step=(v,a,b)=>v>=a?2:v>=b?1:0;
 function stScore(r,s,k){const st=r.st[s];if(!st)return null;const ix=st.qs.map((q,i)=>q.k===k?i:-1).filter(i=>i>=0);if(!ix.length||ix.some(i=>!st.an[i]))return null;return sum(ix.map(i=>st.an[i].v))}
 const all=a=>a.some(v=>v===null||v===undefined)?null:sum(a);
-const AUTO={hz1:r=>stScore(r,"read","hz1"),hz2:r=>stScore(r,"read","hz2"),hz3:r=>stScore(r,"read","hz3"),hz4:r=>stScore(r,"read","hz4"),hz5:r=>stScore(r,"read","hz5"),pe:r=>stScore(r,"read","pe"),
+const hzS=l=>r=>{const v=stScore(r,"read","hz"+l);return v===null?null:Math.round(v/r.st.read.qs.filter(q=>q.k==="hz"+l).length*NHZ[l])};
+function libEst(r){const st=r.st.read,rows=(st?.lib||[]).map(g=>{const v=stScore(r,"read","x_"+g.id),n=st.qs.filter(q=>q.k==="x_"+g.id).length;return{...g,v,q:n,e:v===null?null:Math.round(v/n*g.n)}}).filter(g=>g.e!==null);
+ return{rows,lv:sum(rows.filter(g=>g.lv).map(g=>g.e)),ex:sum(rows.filter(g=>!g.lv).map(g=>g.e)),hasEx:rows.some(g=>!g.lv)}}
+const AUTO={hz1:hzS(1),hz2:hzS(2),hz3:hzS(3),hz4:hzS(4),hz5:hzS(5),pe:r=>stScore(r,"read","pe"),
  num:r=>{const g=k=>stScore(r,"math",k),t=(k,a,b)=>{const v=g(k);return v===null?null:step(v,a,b)};return all([g("n1"),g("n2"),g("n3"),g("n4"),t("n5",9,6),t("n6",3,2),g("n7"),t("n8",2,1),t("n9",2,1),t("n10",3,1)])},
  s1:r=>stScore(r,"math","s1"),s2:r=>stScore(r,"math","s2"),s3:r=>stScore(r,"math","s3"),
  up:r=>stScore(r,"eng","up"),low:r=>stScore(r,"eng","low"),eng:r=>stScore(r,"eng","eng"),
@@ -223,7 +237,7 @@ function grade(r){
  const c=care(r);c.n<7?P(1,"自理作息",c.n?`已记 ${c.n} / 7 天`:null):P(1,"自理作息",`${c.ok} / 6 项，平均 ${Math.floor(c.avg/60)%24}:${String(Math.round(c.avg%60)).padStart(2,"0")} 上床`,C(c.ok>=5&&c.on>=5,c.ok<=2||c.avg>1320));
  const ls=V(r,"ls");P(2,"听指令听故事",ls===null?null:`${ls} / 20`,ls===null?"":C(ls>=16,ls<=7));
  const q=num(r.m.quiet),qr=num(r.m.remind);P(3,"安静做事",q===null||qr===null?null:`${q} 分钟，提醒 ${qr} 次`,q===null||qr===null?"":C(q>=20&&qr<=2,q<10));
- const e=hzEst(r),pe=V(r,"pe");if(e===null||pe===null)P(4,"识字",e===null?null:`约 ${e} 字，短文未测`);else{const w=20-V(r,"hz1")-V(r,"hz2");P(4,"识字",`约 ${e} 字，短文错 ${pe} 个`,C(e>=200&&pe<=3&&w<6,e<100||w>=6))}
+ const e=hzEst(r),pe=V(r,"pe"),le=libEst(r),et=`约 ${e+le.lv} 字${le.hasEx?`，另有课外字约 ${le.ex} 个`:""}`;if(e===null||pe===null)P(4,"识字",e===null?null:`${et}，短文未测`);else{const w=20-V(r,"hz1")-V(r,"hz2");P(4,"识字",`${et}，短文错 ${pe} 个`,C(e>=200&&pe<=3&&w<6,e<100||w>=6))}
  const po=arr(r,"poem",6);P(5,"古诗",po===null?null:`${po} / 12`,po===null?"":C(po>=10,po<=4));
  const w=arr(r,"write",6);P(6,"书写",w===null?null:`${w} / 12`,w===null?"":C(w>=10,w<=4));
  const ph=V(r,"ph");P(7,"拼音前听音",ph===null?null:`${ph} / 8`,ph===null?"":C(ph>=6,ph<=2));
@@ -263,7 +277,7 @@ function vMap(){
  const ln=ks.slice(1).map((k,i)=>{const a=STATIONS[ks[i]],b=STATIONS[k],on=d[i]&&d[i+1];return`<line x1="${a.x}" y1="${a.y-5}" x2="${b.x}" y2="${b.y-5}" stroke="${on?"#ffd25e":"rgba(255,255,255,.3)"}" stroke-width="${on?.6:.3}" ${on?"":'stroke-dasharray="1 1.4"'} vector-effect="none"/>`}).join("");
  app.innerHTML=`<main class="sky"><div class="top"><button class="ghost" data-go="home">返回</button><span style="font-size:24px">${n===6?"星星全部点亮了！":`已经点亮 ${n} 颗星星`}</span><span style="width:70px"></span></div>
  <div class="map"><svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln}</svg>${ks.map((k,i)=>{const s=STATIONS[k],st=R().st[k],half=st&&!d[i]&&st.an.length;return`<button class="star" style="left:${s.x}%;top:${s.y}%" data-play="${k}">${starSvg(d[i]?"#ffd25e":half?"#8f86b8":"#3c4b8c")}${s.n}<small>${d[i]?"已点亮":half?"接着闯":s.d}</small></button>`}).join("")}</div></main>`}
-function startSt(k){if(isDone(k)){go({p:"done",k,again:1});return}if(!R().st[k]){R().st[k]={qs:gen(k),an:[]};save()}go({p:"play",k})}
+function startSt(k){if(isDone(k)){go({p:"done",k,again:1});return}if(!R().st[k]){R().st[k]={qs:gen(k),an:[]};if(k==="read")R().st[k].lib=libOn().map(g=>({id:g.id,name:g.name,lv:g.lv,n:[...g.chars].length}));save()}go({p:"play",k})}
 function vDone(){const s=STATIONS[view.k];app.innerHTML=`<main class="sky"><div class="home"><div style="width:220px">${starSvg("#ffd25e")}</div><div><h1>${s.n}亮了！</h1><p>${view.again?"这颗星星已经点亮，去看看别的星星吧。":"你刚才一直在认真想，真不错。休息一下吧！"}</p></div><button class="door" data-go="map">回到星空</button></div></main>`;if(!view.again)speak("星星亮了！你刚才一直在认真想，休息一下吧！")}
 function clockSvg(h,m){const p=(a,r)=>[50+r*Math.sin(a*Math.PI/180),50-r*Math.cos(a*Math.PI/180)],H=p(h%12*30+m/2,20),M=p(m*6,31);
  return`<svg viewBox="0 0 100 100" style="width:min(28vh,250px)" role="img" aria-label="钟面"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#1d2445" stroke-width="2"/>${Array.from({length:12},(_,i)=>{const q=p((i+1)*30,39);return`<text x="${q[0]}" y="${q[1]+3.4}" font-size="9.5" text-anchor="middle">${i+1}</text>`}).join("")}<path d="M50 50L${H}" stroke="#1d2445" stroke-width="4.5" stroke-linecap="round"/><path d="M50 50L${M}" stroke="#1d2445" stroke-width="2.2" stroke-linecap="round"/><circle cx="50" cy="50" r="2.6"/></svg>`}
@@ -305,7 +319,7 @@ function answer(v,x={}){
  if(q.stop){const l=st.an.slice(-4),i=st.an.length;if(l.length===4&&l.every((a,j)=>a.v===0&&st.qs[i-4+j].k===q.k))skip(q.k)}
  const got=k=>sum(st.qs.map((z,i)=>z.k===k&&st.an[i]?st.an[i].v:0));
  const nx=st.qs[st.an.length];
- if(nx&&/^hz/.test(q.k)&&nx.k!==q.k&&got(q.k)===0)for(let l=+q.k[2]+1;l<=5;l++)skip("hz"+l);
+ if(nx&&/^hz/.test(q.k)&&nx.k!==q.k&&got(q.k)===0){for(let l=+q.k[2]+1;l<=5;l++)skip("hz"+l);for(const g of st.lib||[])if(g.lv)skip("x_"+g.id)}
  if(nx&&nx.k==="s3"&&q.k!=="s3"&&got("s1")<7)skip("s3");
  save();tmp={};clearInterval(timer);timer=null;hush();render();
  if(view.p==="play"){const p=document.createElement("div");p.className="pop";p.innerHTML=starSvg("#ffd25e");document.body.append(p);setTimeout(()=>p.remove(),650);sayQ()}}
@@ -320,9 +334,9 @@ const seg=(k,i,labels=["0","1","2"])=>{const v=i===null?R().m[k]:R().m[k]?.[i];r
 const inp=(k,max,ph="")=>`<input type="number" min="0" max="${max}" data-m="${k}" value="${esc(R().m[k]??"")}" placeholder="${ph}" aria-label="${k}">`;
 let gateQ=null;
 function vGate(){if(!gateQ)gateQ=[ri(6,9),ri(6,9)];app.innerHTML=`<main class="sky"><form class="gate" id="gate"><p>请家长算一下</p><p style="font-size:34px;margin:8px">${gateQ[0]} × ${gateQ[1]} = <input id="ga" inputmode="numeric" autocomplete="off" aria-label="答案"></p><p id="gm" class="mute">&nbsp;</p><button class="btn">进入</button> <button class="btn o" type="button" data-go="home">返回</button></form></main>`;$("#ga").focus()}
-const TABS={plan:"安排",log:"登记",result:"结果与目标",detail:"错在哪",data:"数据"};
+const TABS={plan:"安排",log:"登记",result:"结果与目标",detail:"错在哪",lib:"我的字库",data:"数据"};
 function vParent(){const t=view.tab;
- app.innerHTML=`${storeBad?'<div class="warn">浏览器没有允许保存数据，关掉页面记录会丢。请换用 Chrome 或 Safari 的普通窗口。</div>':""}<main class="par"><header><h1>闪闪入学准备 · 家长端</h1><label class="noprint">查看 <select id="round">${S.rounds.map((r,i)=>`<option value="${i}" ${i===S.cur?"selected":""}>${esc(r.name)}（${esc(r.date)}）</option>`).join("")}</select></label><button class="btn o noprint" data-go="home">回首页</button></header><nav class="tabs">${Object.entries(TABS).map(([k,n])=>`<button data-tab="${k}" ${k===t?'aria-current="page"':""}>${n}</button>`).join("")}</nav>${{plan:pPlan,log:pLog,result:pResult,detail:pDetail,data:pData}[t]()}</main>`}
+ app.innerHTML=`${storeBad?'<div class="warn">浏览器没有允许保存数据，关掉页面记录会丢。请换用 Chrome 或 Safari 的普通窗口。</div>':""}<main class="par"><header><h1>闪闪入学准备 · 家长端</h1><label class="noprint">查看 <select id="round">${S.rounds.map((r,i)=>`<option value="${i}" ${i===S.cur?"selected":""}>${esc(r.name)}（${esc(r.date)}）</option>`).join("")}</select></label><button class="btn o noprint" data-go="home">回首页</button></header><nav class="tabs">${Object.entries(TABS).map(([k,n])=>`<button data-tab="${k}" ${k===t?'aria-current="page"':""}>${n}</button>`).join("")}</nav>${{plan:pPlan,log:pLog,result:pResult,detail:pDetail,lib:pLib,data:pData}[t]()}</main>`}
 function pPlan(){const r=R();return`<h2>六颗星星</h2><p>建议分四天做，一天一到两颗。每颗都能随时点「休息一下」，下次从原处继续。</p><div class="scroll"><table><tr><th>哪天</th><th>星星</th><th>大约</th><th>大人做什么</th><th>进度</th><th></th></tr>${ORDER.map(k=>{const s=STATIONS[k],st=r.st[k];return`<tr><td>${s.day}</td><td>${s.n}：${s.d}</td><td>${s.min} 分钟</td><td>${s.adult}</td><td>${isDone(k)?"已完成":st?`${st.an.length} / ${st.qs.length}`:"未开始"}</td><td>${st?`<button class="btn o" data-reset="${k}">重测</button>`:""}</td></tr>`}).join("")}</table></div>
  <h2>离开电脑做的</h2><p>握笔写字、运动、安静做事、背古诗、读 RAZ、社交聊天和七天作息，电脑测不准，请线下完成后到「登记」里填。写字用打印题卡第 8–9 页。</p>
  <h2>测的时候</h2><p>大人坐在闪闪旁边。需要念出来的题，用键盘 1、2、3 记录；在 iPad 上就点右下角的 1、2、3。屏幕上不会显示对错。</p><p>答错不纠正，也不当场教。闪闪不想做了就点「休息一下」，第二天再来。</p><p>同一组连错 4 题会自动跳过剩下的，不用硬撑。字母不跳，会测完 26 个。</p><p>题目会用电脑语音读出来，请先打开音量。语音不清楚时，大人照着屏幕读一遍就行。</p>`}
@@ -354,7 +368,7 @@ function pResult(){const r=R(),g=grade(r),n=g.filter(x=>x.col!=="none").length,s
  <h2>一周怎么排</h2><div class="scroll"><table><tr><th></th>${["周一","周二","周三","周四","周五","周末"].map(d=>`<th>${d}</th>`).join("")}</tr><tr><td>${f[0]?g[f[0]-1].name:"重点一"}<br>12 分钟</td>${"✓✓✓✓✓".split("").map(x=>`<td>${x}</td>`).join("")}<td>玩成游戏</td></tr><tr><td>${f[1]?g[f[1]-1].name:"重点二"}<br>10 分钟</td><td>✓</td><td>✓</td><td>休息</td><td>✓</td><td>✓</td><td>10 分钟</td></tr><tr><td>维持 5 分钟</td><td>古诗</td><td>英语字母</td><td>RAZ</td><td>古诗</td><td>听音游戏</td><td>动画或百科</td></tr><tr><td>亲子阅读 15 分钟</td>${"✓✓✓✓✓✓".split("").map(x=>`<td>${x}</td>`).join("")}</tr></table></div><p class="mute">重点如果是自理、社交或安静做事，就融进生活，不占学习时间。</p>${cmp}`}
 function pDetail(){const r=R(),bad=(s,f)=>(r.st[s]?.qs||[]).map((q,i)=>[q,r.st[s].an[i]]).filter(([q,a])=>a&&f(q,a));
  const has=k=>r.st[k]?.an.length;let h="";
- if(has("read")){h+="<h2>还不认识的字</h2><p>「没测」是连错后自动跳过的。</p><table>"+[1,2,3,4,5].map(l=>{const w=bad("read",(q,a)=>q.k==="hz"+l&&!a.v&&!a.skip).map(x=>x[0].c),s=bad("read",(q,a)=>q.k==="hz"+l&&a.skip).length;return`<tr><td style="width:70px">${l} 级</td><td><span class="big">${w.join("")||"—"}</span>${s?`<br><span class="mute">没测 ${s} 个</span>`:""}</td></tr>`}).join("")+"</table>"}
+ if(has("read")){h+="<h2>还不认识的字</h2><p>「没测」是连错后自动跳过的。</p><table>"+[...[1,2,3,4,5].map(l=>["hz"+l,l+" 级"]),...(r.st.read.lib||[]).map(g=>["x_"+g.id,g.name])].map(([l,nm])=>{const w=bad("read",(q,a)=>q.k===l&&!a.v&&!a.skip).map(x=>x[0].c),s=bad("read",(q,a)=>q.k===l&&a.skip).length;return`<tr><td style="width:130px">${esc(nm)}</td><td><span class="big">${w.join("")||"—"}</span>${s?`<br><span class="mute">没测 ${s} 个</span>`:""}</td></tr>`}).join("")+"</table>"}
  if(has("math")){const w=bad("math",(q,a)=>q.t==="pad"&&q.k!=="n1"&&a.g!==undefined&&a.g!==q.a),ok=bad("math",(q,a)=>/^s\d$/.test(q.k)&&a.v&&!a.skip).map(x=>x[1].s).sort((a,b)=>a-b);
   h+=`<h2>做错的数学题</h2>${w.length?`<table><tr><th>题目</th><th>闪闪的答案</th><th>正确答案</th></tr>${w.map(([q,a])=>`<tr><td>${q.sum?q.sum.join(" "):q.row?q.row.join("、")+"、？":esc(q.ask)}</td><td>${a.g}</td><td>${q.a}</td></tr>`).join("")}</table>`:"<p>输入数字的题目前没有算错的。</p>"}${ok.length?`<p>算对的加减题，一般用 ${ok[Math.floor(ok.length/2)]} 秒（含按键）。超过 10 秒多半还在从头数。</p>`:""}`;
   const nr=bad("math",(q,a)=>q.k==="n5"&&!a.v).map(x=>x[0].c);if(nr.length)h+=`<p>还不会读的数：${nr.join("、")}</p>`}
@@ -362,7 +376,27 @@ function pDetail(){const r=R(),bad=(s,f)=>(r.st[s]?.qs||[]).map((q,i)=>[q,r.st[s
  if(isDone("find")){const a=r.st.find.an[0];h+=`<h2>小侦探（参考）</h2><p>24 个三角形找到 ${a.v} 个，误点 ${a.miss} 个，用时 ${Math.round(a.s)} 秒。</p>`}
  if(isDone("story")){const v=stScore(r,"story","rt");h+=`<h2>复述故事（参考）</h2><p>${["讲不出来","讲出片段","讲得有头有尾"][v]}</p>`}
  return h||"<p>闪闪开始闯关后，这里会列出具体错在哪些字、哪些题。</p>"}
-function pData(){return`<h2>再测一次</h2><p>三周后、4 月中旬、6 月底和 8 月中旬，各开一次新的。识字和算式会自动换题，之前的结果会保留，用来对比。</p><button class="btn" data-newround>开始第 ${S.rounds.length+1} 次测评</button>
+function marks(){const m={};S.rounds.forEach(r=>(r.st.read?.qs||[]).forEach((q,i)=>{const a=r.st.read.an[i];if(q.t==="zi"&&a&&!a.skip)m[q.c]=a.v?"y":"n"}));return m}
+const baseLv=c=>[1,2,3,4,5].find(l=>LV[l].includes(c));
+function pLib(){const m=marks(),n=sum(S.lib.map(g=>[...g.chars].length)),hv=S.lib.map(g=>g.id),W={y:"认识",n:"不认识"};
+ const own=[["ex","课外字"],...[6,7,8,9,10].map(l=>["lv"+l,`小羊 ${l} 级`]),...S.lib.filter(g=>g.id!=="ex"&&!/^lv/.test(g.id)).map(g=>[g.id,g.name]),["new","新建一组…"]],to=view.to||"ex";
+ return`<p>现在共有 ${310+n} 个字：自带的小羊 1–5 级 310 个${n?`，你加的 ${n} 个`:""}。</p>
+ <h2>加字</h2><p>把字粘贴进来就行，标点、拼音和数字会自动去掉，已经有的字不会重复加。请只贴要考的字，不要带「第 6 级字表」这样的标题。</p>
+ <p>加到 <select id="libto" aria-label="加到哪一组">${own.map(([i,t])=>`<option value="${i}" ${i===to?"selected":""}>${esc(t)}</option>`).join("")}</select> ${to==="new"?`<input id="libname" maxlength="20" placeholder="组名，比如 幼儿园学的字" aria-label="组名" style="width:240px">`:""}</p>
+ <textarea id="libtxt" rows="3" placeholder="比如：球 拍 画 笔" aria-label="要加的字"></textarea><p><button class="btn" data-libadd>加进字库</button></p><p id="libmsg" role="status">${esc(view.msg||"")}</p>
+ <p class="mute">新加的字从下一次测评，或认字星「重测」后开始出现；正在测的这一次不变。所有加的字合起来，每次大约抽 20 个。小羊新级别会算进识字量，其他组单独算，红黄绿仍按小羊 1–5 级来定。</p>
+ <h2>你加的字</h2>${n||S.lib.length?`<p class="mute">绿色是最近一次测认识，红色是不认识，白色是还没抽到。点一个字可以去掉它。</p>`+[...S.lib].sort((a,b)=>b.lv-a.lv||(a.lv?+a.id.slice(2)-+b.id.slice(2):0)).map(g=>`<div class="lib"><h3>${esc(g.name)}（${[...g.chars].length} 个）</h3><div class="chips">${[...g.chars].map(c=>`<button class="chip ${m[c]||""}" data-libdel="${c}" data-g="${g.id}" aria-label="去掉 ${c}${m[c]?"，"+W[m[c]]:""}">${c}</button>`).join("")||'<span class="mute">这组是空的</span>'}</div><label><input type="checkbox" data-libon="${g.id}" ${g.on?"checked":""}> 参加抽考</label> <button class="btn o" data-librm="${g.id}" style="margin-left:14px">删除这一组</button></div>`).join(""):"<p>还没有加字。</p>"}
+ <h2>自带的字（小羊 1–5 级）</h2>${[1,2,3,4,5].map(l=>`<details class="lib"><summary>${l} 级，${LV[l].length} 个</summary><div class="chips">${[...LV[l]].map(c=>`<span class="chip ${m[c]||""}" ${m[c]?`title="${W[m[c]]}"`:""}>${c}</span>`).join("")}</div></details>`).join("")}`}
+function addLib(){const to=$("#libto").value,cs=[...new Set(han($("#libtxt").value))],M=t=>{$("#libmsg").textContent=t};
+ if(!cs.length)return M("没有找到汉字，请先把字贴进框里。");
+ let id=to,name=to==="ex"?"课外字":/^lv/.test(to)?`小羊 ${to.slice(2)} 级`:"";
+ if(to==="new"){name=$("#libname").value.trim();if(!name)return M("请先给这一组起个名字。");const same=S.lib.find(g=>g.name===name);id=same?same.id:"g"+Date.now()}
+ const dup=[],fresh=cs.filter(c=>{const l=baseLv(c),g=S.lib.find(g=>g.chars.includes(c));if(l||g){dup.push(`${c}（${l?`小羊 ${l} 级`:g.name}）`);return false}return true});
+ const old=dup.length?`已经有、没有重复加的 ${dup.length} 个：${dup.join("、")}`:"";
+ if(!fresh.length)return M("没有新字。"+old);
+ let g=S.lib.find(g=>g.id===id);if(!g)S.lib.push(g={id,name,lv:/^lv/.test(id),on:true,chars:""});
+ g.chars+=fresh.join("");view.to=id;view.msg=`已把 ${fresh.length} 个字加到「${g.name}」。${old}`;reP()}
+function pData(){return`<h2>再测一次</h2><p>三周后、4 月中旬、6 月底和 8 月中旬，各开一次新的。识字和算式会自动换题，之前的结果会保留，用来对比。「我的字库」里加的字也会抽到。</p><button class="btn" data-newround>开始第 ${S.rounds.length+1} 次测评</button>
  <h2>备份</h2><p>记录只存在这台设备的这个浏览器里，电脑和 iPad 之间不会自动同步。每测完一次，请下载一份备份；换设备时，用备份恢复。</p><p><b>用 iPad 的话：</b>先在 Safari 点「分享」，选「添加到主屏幕」，以后都从主屏幕图标打开。直接在 Safari 里用，隔一段时间没打开，系统可能会清掉记录。主屏幕图标和 Safari 里的记录是分开的，所以请先添加，再开始测。</p><button class="btn" data-export>下载备份</button> <label class="btn o" style="display:inline-block;cursor:pointer">从备份恢复<input type="file" id="imp" accept=".json,.txt,application/json,text/plain" style="position:absolute;opacity:0;width:1px;height:1px"></label><p id="impmsg" class="mute" role="status"></p>`}
 
 /* ================= 事件 ================= */
@@ -394,19 +428,24 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  else if(has("draw")){const l=S.poems.split(/\n/).map(x=>x.trim()).filter(Boolean);if(l.length<6)$("#drawmsg").textContent="至少要填 6 首";else if(!(m.poem||[]).some(v=>v!=null)||confirm("重新抽会清掉这 6 首的得分，继续吗？")){m.poemNames=shuf(l).slice(0,6);m.poem=[];reP()}}
  else if(has("reset")){if(confirm(`重测会清掉「${STATIONS[d.reset].n}」这次的答题记录，并换一套题。继续吗？`)){delete R().st[d.reset];reP()}}
  else if(has("newround")){if(confirm("开始新的一次测评？之前的结果会保留。")){S.rounds.push(newRound(`第 ${S.rounds.length+1} 次`));S.cur=S.rounds.length-1;save();view.tab="plan";render()}}
+ else if(has("libadd"))addLib()
+ else if(has("libdel")){const g=S.lib.find(g=>g.id===d.g);g.chars=[...g.chars].filter(c=>c!==d.libdel).join("");view.msg=`已从「${g.name}」去掉「${d.libdel}」。`;reP()}
+ else if(has("librm")){const g=S.lib.find(g=>g.id===d.librm);if(confirm(`删除「${g.name}」和里面的 ${[...g.chars].length} 个字？已经测过的结果会保留。`)){S.lib=S.lib.filter(x=>x!==g);view.to="ex";view.msg="";reP()}}
  else if(has("export")){const nm=`闪闪测评备份_${ymd(new Date())}`,fs=[["json","application/json"],["txt","text/plain"]].map(([x,t])=>new File([JSON.stringify(S)],nm+"."+x,{type:t})),f=navigator.maxTouchPoints>1&&navigator.canShare&&fs.find(f=>navigator.canShare({files:[f]}));
   if(f){navigator.share({files:[f]}).then(()=>{$("#impmsg").textContent="备份已交给你选的位置"}).catch(()=>{});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download=`闪闪测评备份_${ymd(new Date())}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 });
 document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="gate")return;if(+$("#ga").value===gateQ[0]*gateQ[1]){passed=true;go({p:"parent",tab:"plan"})}else{$("#gm").textContent="不对，再算一次";$("#ga").select()}});
 document.addEventListener("change",e=>{const t=e.target,d=t.dataset,m=R().m;
- if(t.id==="round"){S.cur=+t.value;save();render()}
+ if(t.id==="libto"){const x=$("#libtxt").value;view.to=t.value;view.msg="";reP();$("#libtxt").value=x}
+ else if("libon" in d){S.lib.find(g=>g.id===d.libon).on=t.checked;save()}
+ else if(t.id==="round"){S.cur=+t.value;save();render()}
  else if("m" in d){if(t.value!==""){const v=Math.max(0,Math.min(+t.max,Math.round(+t.value)));t.value=v;m[d.m]=v}else delete m[d.m];save()}
  else if("time" in d){m.care=m.care||{};(m.care[d.time]=m.care[d.time]||[])[+d.d]=t.value;save()}
  else if("focus" in d){const sg=suggest(grade(R()));R().focus=R().focus||[sg[0]??0,sg[1]??0];R().focus[+d.focus]=+t.value;reP()}
  else if(t.id==="start"&&t.value){R().start=t.value;reP()}
  else if(t.id==="poems"){S.poems=t.value;save()}
- else if(t.id==="imp"&&t.files[0]){t.files[0].text().then(x=>{const o=JSON.parse(x);if(!Array.isArray(o.rounds)||!o.rounds.length||!o.rounds.every(r=>r.st&&r.m))throw 0;if(!confirm(`备份里有 ${o.rounds.length} 次测评，恢复会替换现在的全部记录。继续吗？`))return;o.cur=Math.min(Math.max(0,+o.cur||0),o.rounds.length-1);o.poems=String(o.poems||"");S=o;save();render();$("#impmsg").textContent="已恢复"}).catch(()=>{$("#impmsg").textContent="这个文件读不出来，请选之前下载的备份文件"})}});
+ else if(t.id==="imp"&&t.files[0]){t.files[0].text().then(x=>{const o=JSON.parse(x);if(!Array.isArray(o.rounds)||!o.rounds.length||!o.rounds.every(r=>r.st&&r.m))throw 0;if(!confirm(`备份里有 ${o.rounds.length} 次测评，恢复会替换现在的全部记录。继续吗？`))return;o.cur=Math.min(Math.max(0,+o.cur||0),o.rounds.length-1);o.poems=String(o.poems||"");o.lib=cleanLib(o.lib);S=o;save();render();$("#impmsg").textContent="已恢复"}).catch(()=>{$("#impmsg").textContent="这个文件读不出来，请选之前下载的备份文件"})}});
 document.addEventListener("keydown",e=>{if(view.p!=="play"||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const q=curQ();if(!q)return;
  if(q.t==="pad"){if(/^\d$/.test(e.key))padKey(e.key);else if(e.key==="Backspace"){e.preventDefault();padKey("⌫")}else if(e.key==="Enter"){e.preventDefault();padKey("✓")}}
  else if(/^[123]$/.test(e.key))judge(+e.key)});
