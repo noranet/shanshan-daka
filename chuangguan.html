@@ -293,14 +293,14 @@ const CN={green:"绿",yellow:"黄",red:"红",none:"未测"};
 let view={p:"home"},tmp={},t0=0,lock=0,timer=null,passed=false;
 function go(v){hush();clearInterval(timer);timer=null;view=v;tmp={};scrollTo(0,0);render()}
 const isDone=k=>{const s=R().st[k];return!!s&&s.an.length>=s.qs.length};
-function vHome(){app.innerHTML=`<main class="sky"><div class="home"><div><h1>闪闪闯关</h1><p>点亮六颗星星</p></div><div class="doors"><button class="door" data-go="map">闪闪从这里进<small>开始闯关</small></button><button class="door p" data-go="gate">家长从这里进<small>安排、登记、看结果</small></button></div></div></main>`}
+function vHome(){app.innerHTML=`<main class="sky"><div class="home"><div><h1>闪闪闯关</h1><p>点亮六颗星星</p></div><div class="doors"><button class="door" data-go="map">闪闪从这里进<small>开始闯关</small></button><button class="door p" data-go="gate">家长从这里进<small>安排、登记、看结果</small></button></div><p id="gstat" style="font-size:15px;min-height:1.6em">${gText()}</p></div></main>`}
 function vMap(){
  const ks=ORDER,d=ks.map(isDone),n=d.filter(Boolean).length;
  const ln=ks.slice(1).map((k,i)=>{const a=STATIONS[ks[i]],b=STATIONS[k],on=d[i]&&d[i+1];return`<line x1="${a.x}" y1="${a.y-5}" x2="${b.x}" y2="${b.y-5}" stroke="${on?"#ffd25e":"rgba(255,255,255,.3)"}" stroke-width="${on?.6:.3}" ${on?"":'stroke-dasharray="1 1.4"'} vector-effect="none"/>`}).join("");
  app.innerHTML=`<main class="sky"><div class="top"><button class="ghost" data-go="home">返回</button><span style="font-size:24px">${n===6?"星星全部点亮了！":`已经点亮 ${n} 颗星星`}</span><button class="ghost" data-mode aria-label="切换谁来读题">${byAdult()?"现在：大人读题":"现在：电脑读题"}</button></div>
  <div class="map"><svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln}</svg>${ks.map((k,i)=>{const s=STATIONS[k],st=R().st[k],half=st&&!d[i]&&st.an.length;return`<button class="star" style="left:${s.x}%;top:${s.y}%" data-play="${k}">${starSvg(d[i]?"#ffd25e":half?"#8f86b8":"#3c4b8c")}${s.n}<small>${d[i]?"已点亮":half?"接着闯":s.d}</small></button>`}).join("")}</div></main>`}
 function startSt(k){if(isDone(k)){go({p:"done",k,again:1});return}if(!R().st[k]){R().st[k]={qs:gen(k),an:[]};if(k==="read")R().st[k].lib=libOn().map(g=>({id:g.id,name:g.name,lv:g.lv,n:[...g.chars].length}));save()}preload(R().st[k].qs);go({p:"play",k})}
-function vDone(){const s=STATIONS[view.k];app.innerHTML=`<main class="sky"><div class="home"><div style="width:220px">${starSvg("#ffd25e")}</div><div><h1>${s.n}亮了！</h1><p>${view.again?"这颗星星已经点亮，去看看别的星星吧。":"你刚才一直在认真想，真不错。休息一下吧！"}</p></div><button class="door" data-go="map">回到星空</button></div></main>`;if(!view.again)speak("星星亮了！你刚才一直在认真想，休息一下吧！")}
+function vDone(){const s=STATIONS[view.k];app.innerHTML=`<main class="sky"><div class="home"><div style="width:220px">${starSvg("#ffd25e")}</div><div><h1>${s.n}亮了！</h1><p>${view.again?"这颗星星已经点亮，去看看别的星星吧。":"你刚才一直在认真想，真不错。休息一下吧！"}</p></div><button class="door" data-go="map">回到星空</button></div></main>`;if(!view.again)sync();if(!view.again)speak("星星亮了！你刚才一直在认真想，休息一下吧！")}
 function clockSvg(h,m){const p=(a,r)=>[50+r*Math.sin(a*Math.PI/180),50-r*Math.cos(a*Math.PI/180)],H=p(h%12*30+m/2,20),M=p(m*6,31);
  return`<svg viewBox="0 0 100 100" style="width:min(28vh,250px)" role="img" aria-label="钟面"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#1d2445" stroke-width="2"/>${Array.from({length:12},(_,i)=>{const q=p((i+1)*30,39);return`<text x="${q[0]}" y="${q[1]+3.4}" font-size="9.5" text-anchor="middle">${i+1}</text>`}).join("")}<path d="M50 50L${H}" stroke="#1d2445" stroke-width="4.5" stroke-linecap="round"/><path d="M50 50L${M}" stroke="#1d2445" stroke-width="2.2" stroke-linecap="round"/><circle cx="50" cy="50" r="2.6"/></svg>`}
 const SH={t:'<path d="M12 3L22 21H2z"/>',c:'<circle cx="12" cy="12" r="9.5"/>',s:'<path d="M3 3h18v18H3z"/>',d:'<path d="M12 1.5l3.1 6.9 7.4.8-5.5 5 1.6 7.3L12 17.8l-6.6 3.7L7 14.2 1.500 9.200l7.400-.8z"/>'};
@@ -422,7 +422,52 @@ function addLib(){const to=$("#libto").value,cs=[...new Set(han($("#libtxt").val
  let g=S.lib.find(g=>g.id===id);if(!g)S.lib.push(g={id,name,lv:/^lv/.test(id),on:true,chars:""});
  g.chars+=fresh.join("");view.to=id;view.msg=`已把 ${fresh.length} 个字加到「${g.name}」。${old}`;reP()}
 function pData(){return`<h2>再测一次</h2><p>三周后、4 月中旬、6 月底和 8 月中旬，各开一次新的。识字和算式会自动换题，之前的结果会保留，用来对比。「我的字库」里加的字也会抽到。</p><button class="btn" data-newround>开始第 ${S.rounds.length+1} 次测评</button>
- <h2>备份</h2><p>记录只存在这台设备的这个浏览器里，电脑和 iPad 之间不会自动同步。每测完一次，请下载一份备份；换设备时，用备份恢复。</p><p><b>用 iPad 的话：</b>先在 Safari 点「分享」，选「添加到主屏幕」，以后都从主屏幕图标打开。直接在 Safari 里用，隔一段时间没打开，系统可能会清掉记录。主屏幕图标和 Safari 里的记录是分开的，所以请先添加，再开始测。</p><button class="btn" data-export>下载备份</button> <label class="btn o" style="display:inline-block;cursor:pointer">从备份恢复<input type="file" id="imp" accept=".json,.txt,application/json,text/plain" style="position:absolute;opacity:0;width:1px;height:1px"></label><p id="impmsg" class="mute" role="status"></p>`}
+ ${pGh()}<h2>手动备份</h2><p>记录只存在这台设备的这个浏览器里，电脑和 iPad 之间不会自动同步。每测完一次，请下载一份备份；换设备时，用备份恢复。</p><p><b>用 iPad 的话：</b>先在 Safari 点「分享」，选「添加到主屏幕」，以后都从主屏幕图标打开。直接在 Safari 里用，隔一段时间没打开，系统可能会清掉记录。主屏幕图标和 Safari 里的记录是分开的，所以请先添加，再开始测。</p><button class="btn" data-export>下载备份</button> <label class="btn o" style="display:inline-block;cursor:pointer">从备份恢复<input type="file" id="imp" accept=".json,.txt,application/json,text/plain" style="position:absolute;opacity:0;width:1px;height:1px"></label><p id="impmsg" class="mute" role="status"></p>`}
+
+/* ================= 自动备份到 GitHub 私有仓库 =================
+   本机永远先存；密钥单独放，不进备份文件，也不上传。两边都改过时不自动覆盖，让家长选。 */
+const GK=KEY+"-gh",GF="shanshan.json";let G=null,gBusy=false,gMsg="",gRemote=null;
+try{G=JSON.parse(localStorage.getItem(GK))}catch(e){}
+const gSave=()=>{try{G?localStorage.setItem(GK,JSON.stringify(G)):localStorage.removeItem(GK)}catch(e){}};
+const pack=()=>{const{voice,cur,...o}=S;return JSON.stringify(o)};
+const hasWork=()=>S.lib.length>0||!!S.poems||S.rounds.some(r=>Object.values(r.st).some(x=>x.an.length)||Object.keys(r.m).length);
+const dirty=()=>!!G&&G.h!==hash(pack());
+function adopt(o){if(!o||!Array.isArray(o.rounds)||!o.rounds.length||!o.rounds.every(r=>r&&r.st&&r.m))throw Error("bad");
+  o.cur=Math.min(Math.max(0,+(o.cur??o.rounds.length-1)||0),o.rounds.length-1);o.poems=String(o.poems||"");o.lib=cleanLib(o.lib);o.voice=S.voice;S=o;save()}
+const b64=t=>{let b="";for(const x of new TextEncoder().encode(t))b+=String.fromCharCode(x);return btoa(b)},unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+async function gh(g,path,opt={}){const r=await fetch(`https://api.github.com/repos/${g.repo}${path}`,{...opt,cache:"no-store",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+g.token}});
+  if(!r.ok){const e=Error("http");e.s=r.status;throw e}return r.json()}
+const gWhy=e=>e.s===401?"密钥不对或已过期，请重新连接。":e.s===403?"密钥没有写入权限，或请求太频繁。":e.s===404?"找不到这个仓库，或密钥没有它的权限。":e.pub?"这个仓库是公开的，别人能看到闪闪的记录，所以没有上传。请换成私有仓库。":"没连上 GitHub，记录已存在本机，稍后会自动再试。";
+async function gGet(g){const i=await gh(g,"");if(!i.private){const e=Error("pub");e.pub=1;throw e}
+  try{const f=await gh(g,"/contents/"+GF);return{sha:f.sha,o:JSON.parse(unb64(f.content))}}catch(e){if(e.s===404)return null;throw e}}
+const hhmm=()=>{const d=new Date();return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+function gDone(sha,h){G.sha=sha;G.h=h;G.at=hhmm();gRemote=null;gMsg="";gSave()}
+async function gPut(){const t=pack(),r=await gh(G,"/contents/"+GF,{method:"PUT",body:JSON.stringify({message:"自动备份 "+hhmm(),content:b64(t),...(G.sha?{sha:G.sha}:{})})});gDone(r.content.sha,hash(t))}
+const gShow=()=>{if(view.p==="parent"&&view.tab==="data"){const y=scrollY;render();scrollTo(0,y)}else{const x=$("#gstat");if(x)x.textContent=gText()}};
+const gText=()=>!G?"":gRemote?"备份需要家长处理":gMsg?"还没传上去，本机已保存":dirty()?"有新记录，等待上传":G.at?`已备份 ${G.at}`:"";
+async function sync(force){ // 有新记录就传；没有就看看别的入口有没有更新
+  if(!G||gBusy||gRemote||(!force&&!dirty()&&view.p==="play"))return;gBusy=true;
+  try{const g=G,r=await gGet(g);if(G!==g)return;
+    if(r&&r.sha!==G.sha){if(dirty())gRemote=r;else if(["home","map","parent"].includes(view.p)&&!(view.p==="parent"&&view.tab!=="data")){adopt(r.o);gDone(r.sha,hash(pack()));if(view.p!=="parent")render()}}
+    else if(dirty()||!r){if(!r)G.sha="";await gPut()}else gMsg=""}
+  catch(e){if(e.s===409||e.s===422){gMsg="另一台设备刚传过，马上再核对。"}else gMsg=gWhy(e)}
+  finally{gBusy=false;gShow()}}
+async function gConnect(){const repo=$("#grepo").value.trim().replace(/^https:\/\/github\.com\//,"").replace(/\.git$|\/$/g,""),token=$("#gtok").value.trim(),M=t=>{$("#gmsg").textContent=t};
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return M("仓库请写成 用户名/仓库名。");if(!token)return M("请先粘贴密钥。");if(gBusy)return;gBusy=true;M("正在连接…");
+  const g={repo,token,sha:"",h:"",at:""};
+  try{const r=await gGet(g);G=g;gSave();
+    if(!r)await gPut();else if(!hasWork()){adopt(r.o);gDone(r.sha,hash(pack()));gMsg=""}else if(r.sha)gRemote=r;
+    gBusy=false;render()}
+  catch(e){if(G===g&&e.s!==401&&e.s!==403){gMsg=gWhy(e);render()}else{G=null;gSave();M(gWhy(e))}}finally{gBusy=false}}
+async function gPick(cloud){if(!gRemote||gBusy)return;const r=gRemote;if(cloud){try{adopt(r.o);gDone(r.sha,hash(pack()))}catch(e){gMsg="云端文件读不出来。"}return render()}
+  gBusy=true;try{G.sha=r.sha;await gPut()}catch(e){gMsg=gWhy(e);if(e.s===409||e.s===422)gRemote=null}finally{gBusy=false;render()}}
+const brief=o=>o.rounds.map(r=>{const d=ORDER.filter(k=>r.st[k]&&r.st[k].an.length>=r.st[k].qs.length).map(k=>STATIONS[k].n);return`${r.name}：${d.length?d.join("、")+"已完成":"还没有完成的星星"}，登记了 ${Object.keys(r.m).length} 项`}).join("；");
+function pGh(){if(gRemote)return`<h2>自动备份到 GitHub</h2><p><b>云端和这台设备都有记录，请选留哪一份：</b></p><table><tr><td>云端</td><td>${esc(brief(gRemote.o))}</td><td><button class="btn" data-gpick="1">用云端的</button></td></tr><tr><td>这台设备</td><td>${esc(brief(S))}</td><td><button class="btn" data-gpick="0">用这台的</button></td></tr></table><p class="mute">选「用这台的」，云端旧的一份仍能在 GitHub 的历史里找回。选「用云端的」会替换这台的记录，不放心就先点下面的「下载备份」。</p>`;
+ if(G)return`<h2>自动备份到 GitHub</h2><p>已连接 ${esc(G.repo)}。${G.at?`上次上传或核对：${esc(G.at)}。`:""}${dirty()?"有新记录还没传。":""}</p>${gMsg?`<p role="status"><b>${esc(gMsg)}</b></p>`:""}<p>每次作答先存在本机；每点亮一颗星、每 2 分钟、离开页面时会自动上传。</p><button class="btn" data-gsync>现在上传</button> <button class="btn o" data-goff>断开</button>`;
+ return`<h2>自动备份到 GitHub</h2><p>连接后，记录先存本机，再自动传到你的私有仓库。换个入口打开，连上同一个仓库就能找回。</p><p>仓库：<input id="grepo" value="noranet/shanshan-data" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:270px" aria-label="仓库"></p><p>密钥：<input id="gtok" type="password" autocomplete="off" style="width:270px" aria-label="密钥"> <button class="btn" data-gconn>连接</button></p><p id="gmsg" role="status"></p><p class="mute">密钥只存在这台设备里，不会写进备份，也不会上传。请只给它这一个私有仓库的「Contents 读写」权限。</p>`}
+setInterval(()=>sync(),120000);
+document.addEventListener("visibilitychange",()=>{sync()});
+if(typeof navigator!=="undefined"&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 
 /* ================= 事件 ================= */
 function render(){({home:vHome,map:vMap,play:vPlay,done:vDone,gate:vGate,parent:vParent})[view.p]()}
@@ -459,6 +504,10 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  else if(has("libadd"))addLib()
  else if(has("libdel")){const g=S.lib.find(g=>g.id===d.g);g.chars=[...g.chars].filter(c=>c!==d.libdel).join("");view.msg=`已从「${g.name}」去掉「${d.libdel}」。`;reP()}
  else if(has("librm")){const g=S.lib.find(g=>g.id===d.librm);if(confirm(`删除「${g.name}」和里面的 ${[...g.chars].length} 个字？已经测过的结果会保留。`)){S.lib=S.lib.filter(x=>x!==g);view.to="ex";view.msg="";reP()}}
+ else if(has("gconn"))gConnect()
+ else if(has("gsync")){gMsg="";sync(1)}
+ else if(has("gpick"))gPick(d.gpick==="1")
+ else if(has("goff")){if(confirm("断开后不再自动上传，本机和云端的记录都保留。继续吗？")){G=null;gRemote=null;gMsg="";gSave();render()}}
  else if(has("export")){const nm=`闪闪测评备份_${ymd(new Date())}`,fs=[["json","application/json"],["txt","text/plain"]].map(([x,t])=>new File([JSON.stringify(S)],nm+"."+x,{type:t})),f=navigator.maxTouchPoints>1&&navigator.canShare&&fs.find(f=>navigator.canShare({files:[f]}));
   if(f){navigator.share({files:[f]}).then(()=>{$("#impmsg").textContent="备份已交给你选的位置"}).catch(()=>{});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download=`闪闪测评备份_${ymd(new Date())}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -474,11 +523,12 @@ document.addEventListener("change",e=>{const t=e.target,d=t.dataset,m=R().m;
  else if("focus" in d){const sg=suggest(grade(R()));R().focus=R().focus||[sg[0]??0,sg[1]??0];R().focus[+d.focus]=+t.value;reP()}
  else if(t.id==="start"&&t.value){R().start=t.value;reP()}
  else if(t.id==="poems"){S.poems=t.value;save()}
- else if(t.id==="imp"&&t.files[0]){t.files[0].text().then(x=>{const o=JSON.parse(x);if(!Array.isArray(o.rounds)||!o.rounds.length||!o.rounds.every(r=>r.st&&r.m))throw 0;if(!confirm(`备份里有 ${o.rounds.length} 次测评，恢复会替换现在的全部记录。继续吗？`))return;o.cur=Math.min(Math.max(0,+o.cur||0),o.rounds.length-1);o.poems=String(o.poems||"");o.lib=cleanLib(o.lib);o.voice=S.voice;S=o;save();render();$("#impmsg").textContent="已恢复"}).catch(()=>{$("#impmsg").textContent="这个文件读不出来，请选之前下载的备份文件"})}});
+ else if(t.id==="imp"&&t.files[0]){t.files[0].text().then(x=>{const o=JSON.parse(x);if(!confirm(`备份里有 ${o.rounds.length} 次测评，恢复会替换现在的全部记录。继续吗？`))return;adopt(o);render();$("#impmsg").textContent="已恢复"}).catch(()=>{$("#impmsg").textContent="这个文件读不出来，请选之前下载的备份文件"})}});
 document.addEventListener("keydown",e=>{if(view.p!=="play"||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const q=curQ();if(!q)return;
  if(q.t==="pad"){if(/^\d$/.test(e.key))padKey(e.key);else if(e.key==="Backspace"){e.preventDefault();padKey("⌫")}else if(e.key==="Enter"){e.preventDefault();padKey("✓")}}
  else if(/^[123]$/.test(e.key))judge(+e.key)});
 render();
+sync(1);
 </script>
 </body>
 </html>
